@@ -38,17 +38,21 @@ internal sealed class Container
     {
         string path = Path.GetFullPath(File), folder = Path.GetDirectoryName(path)!;
         if (!System.IO.File.Exists(path)) throw new UserError($"There's no file at {path}");
-        var started = DateTime.UtcNow.AddSeconds(-2); // some disks only store times to 2 seconds
+        string online = Path.Combine(folder, "Online");
+        var before = FilesIn(online);
         using var tools = new Toolbox(sdk, home, Console.WriteLine);
         int exit = tools.Run(tools.ToolPath("blast"), $"\"{Path.GetFileName(path)}\" {string.Join(' ', Switches)}", folder, tools.Environment(), Console.WriteLine, sdkTool: true);
         if (Switches.Contains("/clean", StringComparer.OrdinalIgnoreCase)) return exit;
 
-        string online = Path.Combine(folder, "Online");
-        var made = Directory.Exists(online) ? Directory.GetFiles(online).Where(f => System.IO.File.GetLastWriteTimeUtc(f) >= started && Kind(f) != null).ToList() : [];
+        var made = FilesIn(online).Except(before).Select(f => f.Path).Where(f => Kind(f) != null).ToList();
         if (made.Count == 0) throw new UserError($"blast didn't make a container (exit code {exit}). Its messages above say why.");
         foreach (string file in made) Console.WriteLine($"  -> {file}  ({Kind(file)}, {new FileInfo(file).Length:N0} bytes)");
         return exit;
     }
+
+    /// <summary>What identifies each file, so that one left by an earlier run isn't taken for a new one, however recent it is.</summary>
+    internal static List<(string Path, DateTime Written, long Size)> FilesIn(string folder) =>
+        Directory.Exists(folder) ? [.. new DirectoryInfo(folder).GetFiles().Select(f => (f.FullName, f.LastWriteTimeUtc, f.Length))] : [];
 
     /// <summary>What a file is, from its first four letters; null if it isn't something blast makes.</summary>
     internal static string? Kind(string file)

@@ -6,6 +6,7 @@ TestResults/
 # Never commit SDK material or builds made from it
 sdk/
 sdk.partial-*/
+sdk.partial-*.lock
 sdk.removing-*/
 *.[cC][aA][bB]
 *.[xX][eE][xX]
