@@ -142,6 +142,25 @@ public sealed class OwnershipTests : IDisposable
     }
 
     [Fact]
+    public void ClearsOnlySetupsThatWereStopped()
+    {
+        string theirs = Put("sdk.partial-theirs", "keep.txt"), stopped = Put("sdk.partial-12345678", "bin", "cl.exe");
+        Put("sdk.partial-12345678.lock");
+        Put("sdk.partial-87654321.lock"); // stopped before its folder was made
+        using (var running = new Unfinished(_home))
+        {
+            string busy = Put(Path.GetFileName(running.Folder), "part.h");
+            Assert.Equal(2, Unfinished.Clear(_home));
+            Assert.True(File.Exists(busy));
+            Assert.True(File.Exists(theirs));
+            Assert.False(Directory.Exists(Path.Combine(_home, "sdk.partial-12345678")));
+        }
+        Assert.Equal([Path.GetDirectoryName(theirs)!], Directory.GetFileSystemEntries(_home));
+        Assert.Equal(0, Unfinished.Clear(_home));
+        Assert.Equal(0, Unfinished.Clear(Path.Combine(_home, "none")));
+    }
+
+    [Fact]
     public void LeavesAnotherWineFolderAlone()
     {
         Wine.CheckFolder(_home); // nothing there
@@ -872,4 +891,23 @@ public class ContainerTests
     [InlineData("a.xlast", "/build /install:Live")]
     [InlineData("a.txt")]
     public void RefusesWhatItCannotDo(params string[] args) => Assert.Throws<UserError>(() => new Container(args));
+
+    [Fact]
+    public void TellsNewFilesFromRecentOnes()
+    {
+        string folder = Directory.CreateTempSubdirectory("xekiln-online").FullName;
+        try
+        {
+            string left = Path.Combine(folder, "left"), again = Path.Combine(folder, "again"), made = Path.Combine(folder, "made");
+            File.WriteAllText(left, "LIVE");
+            File.WriteAllText(again, "LIVE");
+            var before = Container.FilesIn(folder);
+            Assert.Empty(Container.FilesIn(folder).Except(before)); // only just written, but not by this run
+            File.SetLastWriteTimeUtc(again, DateTime.UtcNow.AddSeconds(5));
+            File.WriteAllText(made, "LIVE");
+            Assert.Equal([again, made], Container.FilesIn(folder).Except(before).Select(f => f.Path).Order());
+            Assert.Empty(Container.FilesIn(Path.Combine(folder, "none")));
+        }
+        finally { Directory.Delete(folder, true); }
+    }
 }

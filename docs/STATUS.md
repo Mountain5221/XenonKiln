@@ -14,7 +14,7 @@ compilation, linking and output comparisons.
 ## Linux validation
 
 Tested on 27 December 2026 with Fedora 45 x64 (kernel 7.3.10), Wine 11.23 Staging, .NET SDK 10.0.204, PowerShell 7.6.9 and
-SDK 21256.3, on btrfs. The tests started from revision d5bcfc0 and found the two bugs below. The results are for 0.2.0 with both fixed.
+SDK 21256.3, on btrfs. The tests started from revision d5bcfc0 and found the bugs below. The results are for 0.2.0 with them fixed.
 
 | Check | Result |
 | --- | --- |
@@ -29,6 +29,10 @@ SDK 21256.3, on btrfs. The tests started from revision d5bcfc0 and found the two
 | Paths | Spaces, `&`, parentheses, `é`, wrong upper and lower case, `Ł`, `Š`, `я` and Japanese all built. Paths with letters outside the Western set were compiled in full every time, as designed. |
 | Failures | Compile, link and event errors kept their full exit codes, didn't stop unrelated projects, and the next build recovered. |
 | Interrupted builds | After Ctrl+C, SIGTERM and SIGKILL, during a compile or an event, no process or held lock remained and the next build was correct. Killed builds leave a small session folder, which is cleared after a day. |
+| Setup and removal | A setup stopped with Ctrl+C, SIGTERM or SIGKILL never left an SDK that looked finished, and the next one worked. `remove` was refused during a build, then deleted the SDK and Wine setup but kept other files. |
+| Two homes | Two builds in one new home and one in another ran at once, including the first Wine setups. Removing one home didn't affect the other. |
+| XeXTool download | Over local HTTPS, the right hash installed an EXE or a ZIP. A wrong hash, missing file, untrusted certificate or wrong contents was refused and kept the old copy. |
+| Containers | `blast` made a LIVE container with an application and a second file, and `/build` made a cabinet. All of the application's data was in the container. |
 | Isolation | `~/.wine` wasn't created and no menu entries were added. Two builds sharing one home didn't disturb each other. |
 
 Times for the larger solution on a PC with 16 processor threads:
@@ -42,6 +46,9 @@ Times for the larger solution on a PC with 16 processor threads:
 
 Bugs found and fixed:
 
+- A setup that was stopped left its partly unpacked folder behind for good. The next `setup` or `remove` now deletes it. Folders
+  left by earlier versions, named `sdk.partial-` and eight characters with no `.lock` file beside them, have to be deleted by hand.
+- `blast` failing within about two seconds of an earlier success was reported as a success, with the earlier container.
 - After a rebuild that left the old `.pch` in place, later edits to headers inside it could be missed. A `.pch` that was
   cut short also stopped every build until it was deleted.
 - A header included with a dot after its name, as in one SDK sample, was compiled again every time on Linux.
@@ -49,9 +56,7 @@ Bugs found and fixed:
 Not tested yet:
 
 - Comparison with Windows for the small solution, and for the Debug, Profile and Release_LTCG configurations.
-- Making a container with `blast` from a valid `.xlast`. Only its error handling was checked.
-- `remove` on a full installation. A generated stand-in passed, including refusal while its lock was held.
-- An interrupted setup, two separate `XEKILN_HOME` folders at once, and a successful XeXTool download or a wrong hash.
+- Containers on a console, and comparison with containers made on Windows.
 - Another Linux distribution or Wine version.
 
 ## Earlier build comparisons

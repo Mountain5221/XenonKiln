@@ -106,9 +106,10 @@ internal static class Program
         Console.WriteLine($"Installer SHA-256: {hash}");
         Console.WriteLine($"Unpacking Xbox 360 SDK {source.Version} into {Sdk}");
         Directory.CreateDirectory(Home);
-        string partial = Path.Combine(Home, "sdk.partial-" + Guid.NewGuid().ToString("N")[..8]);
-        try
+        ReportCleared(Unfinished.Clear(Home));
+        using (var unfinished = new Unfinished(Home))
         {
+            string partial = unfinished.Folder;
             int files = source.Unpack(plan, partial);
             Toolbox.ReplaceConsoleLibrary(partial);
             if (xextool != null) Toolbox.AddXexTool(partial, xextool);
@@ -116,9 +117,10 @@ internal static class Program
             Directory.Move(partial, Sdk);
             Console.WriteLine($"Done: {files} files in {clock.Elapsed.TotalSeconds:0.0}s. Skipped {plan.Ignored} installer steps that would have changed this PC.");
         }
-        finally { if (Directory.Exists(partial)) Directory.Delete(partial, true); }
         return 0;
     }
+
+    static void ReportCleared(int count) { if (count > 0) Console.WriteLine($"Deleted what {(count == 1 ? "an unfinished setup" : $"{count} unfinished setups")} left behind."); }
 
     static int Build(List<string> args)
     {
@@ -228,6 +230,8 @@ internal static class Program
     {
         bool yes = args.Remove("--yes");
         NoMore(args);
+        // Without an SDK, there may still be something from a setup that was stopped.
+        if (!File.Exists(Path.Combine(Sdk, Marker)) && Unfinished.Clear(Home) is > 0 and var only) { ReportCleared(only); return 0; }
         string sdk = InstalledSdk(); // the marker proves xekiln made this folder
         if (!yes)
         {
@@ -246,6 +250,7 @@ internal static class Program
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { throw new UserError(inUse); }
         Directory.Delete(doomed, true);
+        ReportCleared(Unfinished.Clear(Home));
         Console.WriteLine("The SDK was removed.");
         return 0;
     }

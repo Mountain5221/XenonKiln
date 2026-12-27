@@ -20,7 +20,9 @@ would do: files, copies, registry changes, drivers, shortcuts and commands. `xek
 rows whose target is inside the SDK folder. The `copy` rows matter: many headers and libraries are stored once and
 placed twice. English and Japanese files can share a path, and the first (English) one is used.
 
-Unpacking goes to a temporary folder that is renamed when complete, so a failed setup leaves nothing half-made.
+Unpacking goes to a temporary folder that is renamed when complete, so a failed setup never leaves an SDK that looks
+finished. If setup is stopped or killed the folder stays, and the next `setup` or `remove` deletes it. A lock file beside it
+shows that `xekiln` made it and whether a setup is still using it. Folders without one are left alone.
 
 ## Reading projects (`Project`, `Condition`, `Solution`, `Switches`)
 
@@ -101,7 +103,7 @@ The SDK's `blast` loads its components from the SDK folder without registry entr
 container, then tries to copy it to a console, which the stand-in `xbdm.dll` prevents. `/build` makes a cabinet for
 submitting to Xbox Live instead. Plain `/install` needs a console, so it fails.
 
-`blast` can report success after failing, so `xekiln` looks for a new container in the `Online` folder. `/install:Live`, which
+`blast` can report success after failing, so `xekiln` looks for a new or changed container in the `Online` folder. `/install:Live`, which
 uploads, and `/x`, which picks a console, are refused.
 
 ## Linux (`Wine`, `WinPath`)
