@@ -96,7 +96,8 @@ internal sealed class Cabinet
                     if (checksum != 0 && _blockReserve == 0 && checksum != (Checksum(input, packed) ^ (uint)(packed | size << 16)))
                         throw new InvalidDataException("Checksum mismatch: the installer file is damaged.");
                     if (lzx != null) lzx.DecodeFrame(input, packed, output, size);
-                    else Buffer.BlockCopy(input, 0, output, 0, size);
+                    else if (packed == size) Buffer.BlockCopy(input, 0, output, 0, size);
+                    else throw new InvalidDataException("A stored cabinet block has the wrong size.");
 
                     foreach (var (entry, target) in wanted)
                     {

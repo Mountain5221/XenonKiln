@@ -242,6 +242,7 @@ public class ManifestTests
             0000,dev,copy,XDK,XDK\Source\crt\b.h,XDK\include\xbox\b.h,,2,X
             0000,dev,file,PROGRAMFILES,PROGRAMFILES\MSBuild\x.targets,,2,X
             0000,dev,file,XDK,XDK\include\..\..\evil.dll,,2,X
+            0000,dev,file,XDK,XDK\include\xbox\bad	name.h,,2,X
             0000,dev,addreg,HKLM,SOFTWARE\Microsoft\Xbox,,2,X
             0000,dev,file,XDK,XDK\doc\help.chm,,2,X
             0000,dev,file,XDK,XDK\lib\win32\vs2010\pc.lib,,2,X
@@ -541,6 +542,18 @@ public sealed class ProjectTests : IDisposable
     }
 
     [Fact]
+    public void LooksPastSolutionsItCannotUse()
+    {
+        string folder = Path.Combine(_folder, "app"), project = Path.Combine(folder, "App.vcxproj");
+        Directory.CreateDirectory(folder);
+        File.WriteAllText(Path.Combine(folder, "Tool.sln"), "Project(\"{FAE04EC0}\") = \"Tool\", \"Tool.csproj\", \"{T}\"\nEndProject\n");
+        File.WriteAllText(Path.Combine(_folder, "Old.sln"), "Project(\"{8BC9CEB8}\") = \"Old\", \"Old.vcproj\", \"{A}\"\nEndProject\n");
+        Assert.Null(XenonKiln.Program.FindSolution(project));
+        File.WriteAllText(Path.Combine(_folder, "All.sln"), "Project(\"{8BC9CEB8}\") = \"App\", \"app\\App.vcxproj\", \"{B}\"\nEndProject\n");
+        Assert.EndsWith("All.sln", XenonKiln.Program.FindSolution(project)!.Path);
+    }
+
+    [Fact]
     public void SolutionReadsProjectsMappingAndOrder()
     {
         string path = Path.Combine(_folder, "All.sln");
@@ -569,6 +582,103 @@ public sealed class ProjectTests : IDisposable
         Assert.Equal("Release_LTCG", solution.ConfigurationFor(solution.Projects[0], "Release"));
         Assert.Null(solution.ConfigurationFor(solution.Projects[1], "Release"));
         Assert.Equal("Release", solution.ConfigurationFor(solution.Projects[1], "Release", evenIfNotSelected: true));
+    }
+}
+
+/// <summary>Decodes LZX data written by hand, so that it's tested on Linux too.</summary>
+public class LzxTests
+{
+    /// <summary>LZX stores bits in little-endian 16-bit words, high bit first.</summary>
+    sealed class Bits
+    {
+        readonly List<byte> _bytes = [];
+        int _word, _count;
+
+        public Bits Add(int value, int count)
+        {
+            while (count-- > 0)
+            {
+                _word = _word << 1 | value >> count & 1;
+                if (++_count == 16) { _bytes.Add((byte)_word); _bytes.Add((byte)(_word >> 8)); (_word, _count) = (0, 0); }
+            }
+            return this;
+        }
+
+        public byte[] Done(params byte[] rest) { while (_count != 0) Add(0, 1); return [.. _bytes, .. rest]; }
+    }
+
+    const int MainSymbols = 256 + 30 * 8; // for a 32 KB window
+
+    /// <summary>Starts a compressed block in which main symbols take 9 bits, match lengths 8 and aligned offsets 3.</summary>
+    static Bits Block(int size, bool aligned = false)
+    {
+        var bits = new Bits().Add(0, 1).Add(aligned ? 2 : 1, 3).Add(size, 24);
+        if (aligned) for (int i = 0; i < 8; i++) bits.Add(3, 3);
+        void Lengths(int delta, int count)
+        {
+            for (int i = 0; i < 20; i++) bits.Add(i == delta ? 1 : 0, 4); // one symbol, so each length is a single 0 bit
+            for (int i = 0; i < count; i++) bits.Add(0, 1);
+        }
+        Lengths(8, 256);
+        Lengths(8, MainSymbols - 256);
+        Lengths(9, 249);
+        return bits;
+    }
+
+    static byte[] Decode(byte[] data, int size)
+    {
+        var output = new byte[Lzx.FrameSize];
+        new Lzx(15).DecodeFrame(data, data.Length, output, size);
+        return output[..size];
+    }
+
+    [Fact]
+    public void DecodesLiteralsAndMatches()
+    {
+        var bits = Block(12);
+        foreach (char c in "abc") bits.Add(c, 9);
+        bits.Add(256 + (4 << 3) + 7, 9).Add(0, 8).Add(1, 1); // 9 bytes from 3 back: slot 4 is 4 - 2 plus one extra bit
+        Assert.Equal("abcabcabcabc", System.Text.Encoding.ASCII.GetString(Decode(bits.Done(), 12)));
+    }
+
+    [Fact]
+    public void RefusesFramesThatOverrunTheWindow()
+    {
+        static byte[] Raw(int size, bool first)
+        {
+            var bits = first ? new Bits().Add(0, 1) : new Bits();
+            return bits.Add(3, 3).Add(size, 24).Done([1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, .. new byte[size]]);
+        }
+        var lzx = new Lzx(15);
+        var output = new byte[Lzx.FrameSize];
+        byte[] one = Raw(20000, true), two = Raw(20000, false);
+        lzx.DecodeFrame(one, one.Length, output, 20000);
+        Assert.Throws<InvalidDataException>(() => lzx.DecodeFrame(two, two.Length, output, 20000));
+    }
+
+    [Fact]
+    public void ReportsDamagedDataWithoutCrashing()
+    {
+        var random = new Random(360);
+        int refused = 0;
+        for (int run = 0; run < 5000; run++)
+        {
+            var noise = new byte[random.Next(2, 600)];
+            random.NextBytes(noise);
+            byte[] data = noise;
+            if (run % 3 != 0)
+            {
+                var bits = Block(random.Next(1, 40000), run % 3 == 2);
+                for (int i = 0; i < 200; i++) bits.Add(random.Next(MainSymbols), 9);
+                data = bits.Done(noise);
+                if (run % 2 == 0) data[random.Next(data.Length)] ^= (byte)(1 << random.Next(8));
+            }
+            var lzx = new Lzx(15);
+            var output = new byte[Lzx.FrameSize];
+            try { for (int frame = 0; frame < 3; frame++) lzx.DecodeFrame(data, data.Length, output, random.Next(1, Lzx.FrameSize + 1)); }
+            catch (InvalidDataException) { refused++; } // anything else fails the test
+        }
+        Assert.InRange(refused, 4000, 5000);
     }
 }
 

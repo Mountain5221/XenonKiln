@@ -119,7 +119,7 @@ internal sealed class SdkInstaller
     static bool IsWanted(string target)
     {
         if (!target.StartsWith(@"XDK\", StringComparison.OrdinalIgnoreCase)) return false;
-        if (target.Split('\\', '/').Any(p => p is "" or "." or "..") || target.Contains(':')) return false;
+        if (target.Split('\\', '/').Any(p => p is "" or "." or "..") || target.Contains(':') || target.Any(char.IsControl)) return false;
         string name = target[(target.LastIndexOf('\\') + 1)..];
         if (ConsoleTools.Any(t => name.Equals(t + ".exe", StringComparison.OrdinalIgnoreCase))) return false;
         return BuildFolders.Any(f => target.StartsWith(f, StringComparison.OrdinalIgnoreCase));

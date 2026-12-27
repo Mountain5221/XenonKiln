@@ -171,16 +171,23 @@ internal static class Program
     }
 
     /// <summary>The nearest solution, up to two folders above, that contains the project; none if that's unclear.</summary>
-    static Solution? FindSolution(string project)
+    internal static Solution? FindSolution(string project)
     {
         string? folder = Path.GetDirectoryName(project);
         for (int i = 0; i < 3 && folder != null; i++, folder = Path.GetDirectoryName(folder))
         {
-            var found = Directory.GetFiles(folder, "*.sln", AnyCase).Select(s => Solution.Load(WinPath.FromHost(s)))
+            var found = Directory.GetFiles(folder, "*.sln", AnyCase).Select(s => TryLoad(WinPath.FromHost(s))).OfType<Solution>()
                 .Where(s => s.Projects.Any(p => p.Path.Equals(WinPath.FromHost(project), StringComparison.OrdinalIgnoreCase))).ToList();
             if (found.Count > 0) return found.Count == 1 ? found[0] : null;
         }
         return null;
+    }
+
+    /// <summary>Null for a solution xekiln can't use, such as a C# one that happens to be nearby.</summary>
+    static Solution? TryLoad(string path)
+    {
+        try { return Solution.Load(path); }
+        catch (UserError) { return null; }
     }
 
     static readonly EnumerationOptions AnyCase = new() { MatchCasing = MatchCasing.CaseInsensitive, AttributesToSkip = 0, IgnoreInaccessible = false };
