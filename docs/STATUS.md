@@ -5,9 +5,11 @@ compilation, linking and output comparisons.
 
 ## Version 0.2.0
 
-- **Windows 11:** a clean checkout built with the .NET 10 SDK and passed all 101 unit tests. The tests use
-  generated inputs and run without an Xbox 360 SDK.
-- **Linux:** the Linux x64 executable was cross-built on Windows. Native Linux testing of 0.2.0 is pending.
+- **Unit tests:** GitHub Actions builds the executable and runs the tests on Windows and Ubuntu for every push. The tests
+  use generated inputs, not an Xbox 360 SDK or Wine. A few apply to only one system. On the other they return early but
+  still count as passed.
+- **Windows 11:** a clean checkout built with the .NET 10 SDK and passed the unit tests.
+- **Linux:** real builds with 0.2.0, using Wine and the SDK, are still to be tested.
 
 ## Earlier build comparisons
 

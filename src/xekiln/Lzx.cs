@@ -48,6 +48,8 @@ internal sealed class Lzx
     public void DecodeFrame(byte[] input, int inputLength, byte[] output, int outputLength)
     {
         if (outputLength > FrameSize) throw new InvalidDataException("LZX frame is too large.");
+        // Only the last frame may be short, so in valid data a frame never crosses the end of the window.
+        if (_windowPos + outputLength > _window.Length) throw new InvalidDataException("LZX frame overruns its window.");
         (_in, _inPos, _inEnd, _bits, _bitCount) = (input, 0, inputLength, 0, 0);
 
         if (!_started)
