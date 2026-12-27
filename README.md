@@ -12,8 +12,8 @@ have their own terms and are kept out of Git.
 On Windows, use Git, PowerShell 7 and the .NET 10 SDK. Keep your SDK installer outside the checkout.
 
 ```powershell
-git clone https://github.com/Mountain5221/XenonKiln-Public.git
-cd XenonKiln-Public
+git clone https://github.com/Mountain5221/XenonKiln.git
+cd XenonKiln
 pwsh -NoProfile -File ./build.ps1
 ./dist/win-x64/xekiln.exe setup "../sdk-installer.exe"
 ./dist/win-x64/xekiln.exe build "../MyGame"
