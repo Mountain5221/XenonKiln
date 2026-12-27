@@ -1,0 +1,53 @@
+name: Bug report
+description: Report a setup, build or output problem in xekiln.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Don't attach SDK files, installers, XeXTool or anything built from them.** This issue is public, so remove private paths and project names from what you paste.
+
+        Report security problems [privately](https://github.com/Mountain5221/XenonKiln/security/advisories/new) instead. For common build errors, see [If a build fails](https://github.com/Mountain5221/XenonKiln#if-a-build-fails).
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happened?
+      description: Include what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Give the full xekiln command. If you can, include a small project file you wrote yourself, pasted as text.
+    validations:
+      required: true
+  - type: textarea
+    id: info
+    attributes:
+      label: Output of `xekiln info`
+      description: Hide any private part of the `location` path. If the command fails, give the Git revision you built instead.
+      render: text
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: Operating system
+      description: On Linux, include the Wine version.
+      placeholder: Windows 11 x64, or Fedora 45 with Wine 11.23
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Error output
+      description: Paste only the lines that matter. Adding `-v` to a build shows more detail.
+      render: text
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before you submit
+      options:
+        - label: I haven't included SDK files, installers, XeXTool, anything built from them, or private details.
+          required: true
