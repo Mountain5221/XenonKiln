@@ -25,7 +25,7 @@ body:
   - type: textarea
     id: info
     attributes:
-      label: Output of `xekiln info`
+      label: Output of xekiln info
       description: Hide any private part of the `location` path. If the command fails, give the Git revision you built instead.
       render: text
     validations:
