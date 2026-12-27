@@ -38,7 +38,27 @@ internal sealed class Wine : IDisposable
     static string FolderOf(string home) => Path.Combine(home, "wine");
     static string LockOf(string home) => Path.Combine(home, "wine.lock");
     string Prefix => Path.Combine(_folder, "prefix");
-    string Ready => Path.Combine(_folder, "x360-wine.txt");
+    const string ReadyMarker = "x360-wine.txt", OwnerMarker = "xekiln-owned.txt";
+    string Ready => Path.Combine(_folder, ReadyMarker);
+
+    /// <summary>True if xekiln made the Wine folder. The ready marker alone covers setups made before the owner marker existed.</summary>
+    internal static bool IsOurs(string home) => new[] { OwnerMarker, ReadyMarker }.Any(m => File.Exists(Path.Combine(FolderOf(home), m)));
+
+    /// <summary>Refuses to use, and so to replace, a "wine" folder that something else made.</summary>
+    internal static void CheckFolder(string home)
+    {
+        string folder = FolderOf(home);
+        if (Directory.Exists(folder) && !IsOurs(home) && Directory.EnumerateFileSystemEntries(folder).Any())
+            throw new UserError($"{folder} wasn't made by this version of xekiln, so it was left alone. Move or rename it, or set XEKILN_HOME to a folder of its own.");
+    }
+
+    /// <summary>Renames the Wine folder before deleting it, so an interrupted delete can't leave part of it without its marker.</summary>
+    static void Delete(string home)
+    {
+        string doomed = FolderOf(home) + ".removing-" + Guid.NewGuid().ToString("N")[..8];
+        Directory.Move(FolderOf(home), doomed);
+        Directory.Delete(doomed, true);
+    }
 
     public Wine(string home, Action<string> say)
     {
@@ -47,6 +67,7 @@ internal sealed class Wine : IDisposable
             if (!(Environment.GetEnvironmentVariable("PATH") ?? "").Split(':').Any(f => f.Length > 0 && File.Exists(Path.Combine(f, tool))))
                 throw new UserError($"Building on Linux needs '{tool}', which isn't installed. On Fedora: sudo dnf install {(tool == "flock" ? "util-linux" : "wine")}");
 
+        CheckFolder(home); // before the watcher, which would stop a Wine session using that folder
         var watch = Prepare("/bin/sh", ["-c", Watcher, "xekiln-watcher", _lockFile]);
         watch.RedirectStandardInput = watch.RedirectStandardOutput = watch.RedirectStandardError = true;
         _watcher = Process.Start(watch)!;
@@ -58,7 +79,7 @@ internal sealed class Wine : IDisposable
                 if (File.Exists(Ready)) return;
                 _use.Dispose();
                 using (Lock(_lockFile, alone: true))
-                    if (!File.Exists(Ready)) Create(say);
+                    if (!File.Exists(Ready)) Create(home, say);
             }
         }
         catch { Dispose(); throw; }
@@ -78,21 +99,24 @@ internal sealed class Wine : IDisposable
         catch (IOException) when (File.Exists(file)) { return null; }
     }
 
-    /// <summary>Deletes the Wine setup and runs an action while no build can be using it. False when one is.</summary>
+    /// <summary>Deletes xekiln's own Wine setup and runs an action while no build can be using it. False when one is.</summary>
     public static bool Remove(string home, Action action)
     {
         using var held = TryLock(LockOf(home), alone: true);
         if (held == null) return false;
         action();
-        if (Directory.Exists(FolderOf(home))) Directory.Delete(FolderOf(home), true);
+        if (IsOurs(home)) Delete(home);
         File.Delete(LockOf(home));
         return true;
     }
 
-    void Create(Action<string> say)
+    void Create(string home, Action<string> say)
     {
         say("Preparing Wine. This happens once.");
-        if (Directory.Exists(_folder)) Directory.Delete(_folder, true); // an unfinished one
+        CheckFolder(home);
+        if (Directory.Exists(_folder)) Delete(home); // an unfinished one
+        Directory.CreateDirectory(_folder);
+        File.WriteAllText(Path.Combine(_folder, OwnerMarker), "Made by xekiln, which may delete this folder.\n");
         Directory.CreateDirectory(Path.Combine(_folder, "home"));
         Finish(Prepare("wineboot", ["-i"], "mscoree=d;")); // without .NET, which would add a separate installation
         // Tools never need a window, and without this Wine complains about the missing desktop.

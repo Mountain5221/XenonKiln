@@ -69,7 +69,8 @@ a hash of each file that went in and came out. A step is skipped only when all o
 
 The compiler and linker see only the SDK and Windows in `PATH`. A project's own commands also get this PC's `PATH`,
 except folders that hold console tools. Commands that name the SDK's usual install folder are pointed at this SDK. All
-of them get a private temporary folder that is deleted afterwards. The
+of them get a private temporary folder in `XEKILN_HOME/xekiln-tmp` that is deleted afterwards. Folders left by a killed
+build are deleted a day later, but only if they hold `xekiln`'s marker. The
 compiler starts a background helper (`mspdbsrvX.exe`) for debug information; it gets a private name per build and is
 stopped at the end. All processes belong to a Windows job object, so they also end if `xekiln` is killed.
 
@@ -104,7 +105,8 @@ Projects and tools speak Windows paths. `WinPath` converts them at the file-acce
 finds the spelling that's on the disk, because projects often use different upper and lower case.
 
 - **Private Wine setup:** the first build creates one in `XEKILN_HOME/wine` (1.7 GB), with its own home folder. `~/.wine` is
-  never used, and menu entries, .NET and windows are turned off. `xekiln remove` deletes it.
+  never used, and menu entries, .NET and windows are turned off. `xekiln remove` deletes it. A `wine` folder without
+  `xekiln`'s marker is never used or deleted.
 - **Nothing left running:** a small shell process waits for `xekiln` to end, even if it's killed, then stops that Wine setup
   and removes the folder Wine leaves in `/tmp`. It takes the place of the Windows job object.
 - **Several builds at once:** builds share a lock (`wine.lock`), and the last one out stops Wine. If a build is killed

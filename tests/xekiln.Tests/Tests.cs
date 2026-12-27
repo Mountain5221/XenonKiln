@@ -115,6 +115,60 @@ public class WineTests
     }
 }
 
+/// <summary>XEKILN_HOME can be a folder that holds other things, so only what xekiln made may be deleted.</summary>
+public sealed class OwnershipTests : IDisposable
+{
+    readonly string _home = Directory.CreateTempSubdirectory("xekiln-home").FullName;
+    public void Dispose() => Directory.Delete(_home, true);
+
+    string Put(params string[] path)
+    {
+        string file = Path.Combine([_home, .. path]);
+        Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+        File.WriteAllText(file, "x");
+        return file;
+    }
+
+    [Fact]
+    public void ClearsOnlyItsOwnOldSessions()
+    {
+        string theirs = Put("theirs", "keep.txt"), old = Put("old", Toolbox.SessionMarker), recent = Put("recent", Toolbox.SessionMarker);
+        foreach (string file in new[] { theirs, old }) Directory.SetLastWriteTimeUtc(Path.GetDirectoryName(file)!, DateTime.UtcNow.AddDays(-3));
+        Toolbox.ClearAbandoned(_home);
+        Assert.True(File.Exists(theirs));
+        Assert.True(File.Exists(recent));
+        Assert.False(Directory.Exists(Path.GetDirectoryName(old)));
+    }
+
+    [Fact]
+    public void LeavesAnotherWineFolderAlone()
+    {
+        Wine.CheckFolder(_home); // nothing there
+        Directory.CreateDirectory(Path.Combine(_home, "wine"));
+        Wine.CheckFolder(_home); // empty
+        string theirs = Put("wine", "keep.txt");
+        Assert.Throws<UserError>(() => Wine.CheckFolder(_home));
+        if (OperatingSystem.IsWindows()) return; // Wine.Remove only runs on Linux, and deletes a lock file it holds open
+        bool ran = false;
+        Assert.True(Wine.Remove(_home, () => ran = true));
+        Assert.True(ran);
+        Assert.True(File.Exists(theirs));
+    }
+
+    [Theory]
+    [InlineData("x360-wine.txt")] // all that earlier versions wrote
+    [InlineData("xekiln-owned.txt")]
+    public void RemovesItsOwnWineFolder(string marker)
+    {
+        if (OperatingSystem.IsWindows()) return; // Wine.Remove only runs on Linux, and deletes a lock file it holds open
+        Put("wine", marker);
+        Put("wine", "prefix", "system.reg");
+        Wine.CheckFolder(_home);
+        Assert.True(Wine.Remove(_home, () => { }));
+        Assert.Empty(Directory.GetFileSystemEntries(_home));
+    }
+}
+
 public class SwitchTests
 {
     static Metadata Settings(params (string, string)[] values)
