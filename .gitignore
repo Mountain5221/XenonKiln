@@ -2,13 +2,49 @@ bin/
 obj/
 /dist/
 /work/
+TestResults/
 # Never commit SDK material or builds made from it
-/sdk/
-*.cab
-*.xex
-*.iso
-*.exe
-*.dll
-*.lib
-*.pdb
+sdk/
+sdk.partial-*/
+sdk.removing-*/
+*.[cC][aA][bB]
+*.[xX][eE][xX]
+*.[iI][sS][oO]
+*.[eE][xX][eE]
+*.[dD][lL][lL]
+*.[lL][iI][bB]
+*.[pP][dD][bB]
+*.[mM][sS][iI]
 *.zip
+*.7z
+*.rar
+*.obj
+*.pch
+*.ilk
+*.exp
+*.xdb
+*.x360
+*.x360.new
+# What xekiln keeps in XEKILN_HOME, if that's the checkout
+/wine/
+/wine.removing-*/
+/wine.lock
+/xekiln-tmp/
+# Secrets, signing keys, dumps and logs
+.env
+.env.*
+!.env.example
+*.pfx
+*.p12
+*.pem
+*.key
+*.snk
+id_rsa*
+id_ed25519*
+*.dmp
+*.log
+# Settings for one person or PC
+.vs/
+*.user
+*.suo
+.claude/settings.local.json

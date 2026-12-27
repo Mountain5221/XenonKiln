@@ -74,10 +74,13 @@ build are deleted a day later, but only if they hold `xekiln`'s marker. The
 compiler starts a background helper (`mspdbsrvX.exe`) for debug information; it gets a private name per build and is
 stopped at the end. All processes belong to a Windows job object, so they also end if `xekiln` is killed.
 
-Project scripts can run any SDK tool, and some samples install themselves on the PC's default console. To prevent that,
+Project scripts can run any SDK tool, and some samples install themselves on the PC's default console. To stop such accidents,
 setup leaves out the console tools and replaces `xbdm.dll`, the library every tool needs to reach a console. Some
 ordinary tools (`xbcompress`, `blast`) need that library just to start, so `ConsoleStub` generates a stand-in with the
 same function names, where every function returns "cannot connect".
+
+This isn't a sandbox. A project's own commands run with the user's permissions and network access, so one that brings its own
+tools, names another copy by its full path or uses an ordinary network program could still reach a console.
 
 ## xextool (`Toolbox`, `XexToolDownload`)
 
