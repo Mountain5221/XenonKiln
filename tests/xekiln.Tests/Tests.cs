@@ -42,7 +42,7 @@ public class PathTests
     }
 
     [Fact]
-    public void FindsFilesWhateverTheirCase()
+    public void FindsFilesAsWindowsDoes()
     {
         if (OperatingSystem.IsWindows()) return; // Windows does this itself
         string folder = Directory.CreateTempSubdirectory("xekiln-case").FullName;
@@ -52,6 +52,7 @@ public class PathTests
             File.WriteAllText(Path.Combine(folder, "Source", "Main.cpp"), "");
             string wine = WinPath.FromHost(folder);
             Assert.True(WinPath.FileExists(wine + @"\SOURCE\main.CPP"));
+            Assert.True(WinPath.FileExists(wine + @"\source\Main.cpp.")); // Windows ignores the last dot, and an SDK sample has one
             Assert.Equal(folder + "/Source/New.cpp", WinPath.ToHost(wine + @"\source\New.cpp"));
             Assert.Equal(folder + "/Source/", WinPath.ToHost(wine + @"\source\"));
             Assert.False(WinPath.FileExists(@"C:\Source\Main.cpp"));
@@ -786,13 +787,34 @@ public sealed class HistoryTests : IDisposable
     [Theory]
     [InlineData("")]
     [InlineData("something else\nend\n")]
-    [InlineData("x360 build history 1\nmade\tcommand")]
-    [InlineData("x360 build history 1\nnonsense\nend\n")]
+    [InlineData("x360 build history 2\nmade\tcommand")]
+    [InlineData("x360 build history 2\nnonsense\nend\n")]
     public void IgnoresDamagedHistory(string text)
     {
         var (_, _, output) = Build();
         System.IO.File.WriteAllText(WinPath.ToHost(State), text);
         Assert.False(Open().IsCurrent(output, "command"));
+    }
+
+    [Fact]
+    public void IgnoresHistoryThatCouldLackHeaders()
+    {
+        var (_, _, output) = Build();
+        string host = WinPath.ToHost(State), text = System.IO.File.ReadAllText(host);
+        Assert.StartsWith("x360 build history 2\n", text);
+        System.IO.File.WriteAllText(host, text.Replace("history 2", "history 1"));
+        Assert.False(Open().IsCurrent(output, "command"));
+    }
+
+    [Fact]
+    public void DiscardsOldPrecompiledHeaders()
+    {
+        string header = File("obj/App.pch", "old");
+        Builder.DiscardPrecompiledHeader(header);
+        Assert.False(WinPath.FileExists(header));
+        Builder.DiscardPrecompiledHeader(header); // nothing there
+        Builder.DiscardPrecompiledHeader(WinPath.FromHost(_folder + Path.DirectorySeparatorChar)); // no name set
+        Assert.True(Directory.Exists(_folder));
     }
 
     [Fact]

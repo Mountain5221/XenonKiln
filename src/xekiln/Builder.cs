@@ -70,6 +70,12 @@ internal sealed class Builder(Toolbox toolbox, BuildOptions buildOptions, TextWr
     internal static bool CanSkip(string extraSwitches) =>
         !System.Text.RegularExpressions.Regex.IsMatch(extraSwitches, @"(^|[\s""])(@|[/-](Y[cudX]|F[adeompRr]|EP?(?=[\s""]|$)|P(?=[\s""]|$)|Zs|Gm(?!-)|analyze(?!-)|link))");
 
+    /// <summary>
+    /// Deletes a precompiled header before it's made again. The compiler reuses one that still fits without listing the headers
+    /// in it, so later edits to them would be missed, and it stops with an error at one that's cut short.
+    /// </summary>
+    internal static void DiscardPrecompiledHeader(string path) { if (WinPath.FileExists(path)) File.Delete(WinPath.ToHost(path)); }
+
     static IEnumerable<string> Arguments(string arguments) =>
         System.Text.RegularExpressions.Regex.Matches(arguments, @"(""[^""]*""|[^\s""])+").Select(word => word.Value.Replace("\"", ""));
 
@@ -349,6 +355,7 @@ internal sealed class Builder(Toolbox toolbox, BuildOptions buildOptions, TextWr
 
             void Launch(string arguments, IEnumerable<string> files, Action<string> write) =>
                 Tool("cl", arguments + "\r\n" + string.Join("\r\n", files.Select(Switches.QuotePath)), write);
+            foreach (var unit in units.Where(u => u.CreatesHeader)) DiscardPrecompiledHeader(unit.PrecompiledHeader);
             // Files that create a precompiled header come first, because others need it.
             foreach (var (arguments, _, files) in batches.Where(b => b.First)) Launch(arguments, files, owner.output.WriteLine);
             var rest = batches.Where(b => !b.First).ToList();
@@ -383,6 +390,7 @@ internal sealed class Builder(Toolbox toolbox, BuildOptions buildOptions, TextWr
                 if (unit.PrecompiledHeader.Length > 0 && !unit.CreatesHeader) inputs.Add(unit.PrecompiledHeader);
                 foreach (string file in inputs) owner.files.Get(file);
                 bool known = NamesFiles(source + unit.Arguments + _environment["INCLUDE"]);
+                if (unit.CreatesHeader) DiscardPrecompiledHeader(unit.PrecompiledHeader);
                 var started = Start();
                 try
                 {

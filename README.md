@@ -77,8 +77,9 @@ See the [build and test results](docs/STATUS.md) for the comparisons and their l
 
 ## Limits
 
-- **Linux support is experimental.** Earlier tests used Fedora 45 with Wine 11.23. Version 0.2.0 passes
-  its unit tests on Linux, but real builds with Wine are still to be tested. See the [Fedora guide](docs/FEDORA.md) for known limits.
+- **Linux support is experimental.** Real builds pass on Fedora 45 with Wine 11.23, but they haven't
+  been compared with Windows builds of the same source. See the [results](docs/STATUS.md#linux-validation) and the
+  [Fedora guide](docs/FEDORA.md) for known limits.
 - Only files that changed are compiled again. Skipped files don't repeat their warnings and keep their old `__DATE__` and
   `__TIME__`. Use `--rebuild` for releases, or whenever you want everything built again.
 - Builds don't deploy to a console. Deployment settings are ignored, the SDK's console tools aren't unpacked, and a stand-in
