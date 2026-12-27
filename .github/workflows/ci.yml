@@ -1,0 +1,44 @@
+name: Build and test
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      matrix:
+        include:
+          - os: windows-latest
+            cli: dist/win-x64/xekiln.exe
+          - os: ubuntu-latest
+            cli: dist/linux-x64/xekiln
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Test with generated inputs
+        shell: pwsh
+        run: dotnet test tests/xekiln.Tests -c Release
+      - name: Build from the checkout
+        shell: pwsh
+        run: ./build.ps1
+      - name: Check the published CLI
+        shell: pwsh
+        run: |
+          $cli = './${{ matrix.cli }}'
+          & $cli help
+          if ($LASTEXITCODE -ne 0) { throw 'The CLI failed to start.' }
+          $env:XEKILN_HOME = Join-Path $PWD 'work/ci'
+          $sdk = Join-Path $env:XEKILN_HOME 'sdk'
+          New-Item -ItemType Directory -Path $sdk | Out-Null
+          Set-Content -Path "$sdk/x360-sdk.txt" -Value 'version=2.0.21256.3'
+          $info = @(& $cli info)
+          if ($LASTEXITCODE -ne 0 -or $info -notmatch '^xekiln=\d+\.\d+\.\d+$' -or 'version=2.0.21256.3' -notin $info) {
+            throw 'The CLI did not report both versions.'
+          }

@@ -1,0 +1,14 @@
+bin/
+obj/
+/dist/
+/work/
+# Never commit SDK material or builds made from it
+/sdk/
+*.cab
+*.xex
+*.iso
+*.exe
+*.dll
+*.lib
+*.pdb
+*.zip
