@@ -5,7 +5,7 @@ compilation, linking and output comparisons.
 
 ## Version 0.2.0
 
-- **Unit tests:** GitHub Actions builds the executable and runs the tests on Windows and Ubuntu for every push. The tests
+- **Unit tests:** GitHub Actions builds the executable and runs the tests on Windows and Ubuntu for every pull request. The tests
   use generated inputs, not an Xbox 360 SDK or Wine. A few apply to only one system. On the other they return early but
   still count as passed.
 - **Windows 11:** a clean checkout built with the .NET 10 SDK and passed the unit tests.
