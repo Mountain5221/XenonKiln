@@ -81,8 +81,9 @@ See the [build and test results](docs/STATUS.md) for the comparisons and their l
   XenonKiln 0.2.0 is pending. See the [Fedora guide](docs/FEDORA.md) for known limits.
 - Only files that changed are compiled again. Skipped files don't repeat their warnings and keep their old `__DATE__` and
   `__TIME__`. Use `--rebuild` for releases, or whenever you want everything built again.
-- Builds can't contact a console. Deployment settings are ignored, and scripts inside a project that try to copy to a
-  console fail. The SDK's console tools aren't unpacked.
+- Builds don't deploy to a console. Deployment settings are ignored, the SDK's console tools aren't unpacked, and a stand-in
+  library stops the unpacked tools from connecting. This prevents accidents but isn't a sandbox: a project's own commands
+  can use the network or bring their own tools, and could still reach a console.
 - Other Microsoft SDK versions are untested. Alternative SDKs aren't supported.
 - Visual Studio 2008 projects (`.vcproj`) have to be converted with Visual Studio 2010 first, and usually need fixes
   after that. See docs/STATUS.md.
