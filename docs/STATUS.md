@@ -22,6 +22,7 @@ SDK 21256.3, on btrfs. The tests started from revision d5bcfc0 and found the two
 | Small solution | A library with a precompiled header, an application and a DLL with XEX settings, and build events built in Release, Debug, Profile and Release_LTCG. |
 | Build modes | `-j 1`, `-j 3`, `-j 8` and `--fast` produced matching code and data in all four configurations. |
 | Larger solution | An application and a DLL with 137 source files matched across `-j 1`, `-j 8` and `--fast`, apart from an embedded `__TIME__`. |
+| Windows comparison | The same larger solution, built on Windows and on Linux from the same revision with SDK 21256.3, had matching code and data in both programs, with and without `--fast` on Linux. Only build stamps and the embedded `__TIME__` differed. For the normal builds, the XEX load address, image size, flags, regions and media types also matched. |
 | SDK sample framework | The 49-file library built with `--fast` in all six of its configurations, including CodeAnalysis and Profile_FastCap. |
 | Incremental builds | Edited sources, headers, precompiled headers and settings, older timestamps, same-named headers and libraries, and an edit during a compile all matched `--rebuild`. |
 | Damaged files | Deleted, cut-short and overwritten objects, libraries, precompiled headers, linker outputs, XEX files and history files were made again correctly. |
@@ -47,7 +48,7 @@ Bugs found and fixed:
 
 Not tested yet:
 
-- Comparison with Windows builds of the same source.
+- Comparison with Windows for the small solution, and for the Debug, Profile and Release_LTCG configurations.
 - Making a container with `blast` from a valid `.xlast`. Only its error handling was checked.
 - `remove` on a full installation. A generated stand-in passed, including refusal while its lock was held.
 - An interrupted setup, two separate `XEKILN_HOME` folders at once, and a successful XeXTool download or a wrong hash.
