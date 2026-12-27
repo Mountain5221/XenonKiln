@@ -84,7 +84,8 @@ See the [build and test results](docs/STATUS.md) for the comparisons and their l
 - Builds don't deploy to a console. Deployment settings are ignored, the SDK's console tools aren't unpacked, and a stand-in
   library stops the unpacked tools from connecting. This prevents accidents but isn't a sandbox: a project's own commands
   can use the network or bring their own tools, and could still reach a console.
-- Other Microsoft SDK versions are untested. Alternative SDKs aren't supported.
+- Other Microsoft SDK versions are untested, and setup prints a note for them. It also shows the installer's SHA-256, which
+  you can compare with a copy you trust. Alternative SDKs aren't supported.
 - Visual Studio 2008 projects (`.vcproj`) have to be converted with Visual Studio 2010 first, and usually need fixes
   after that. See docs/STATUS.md.
 - Not supported: MSBuild tasks other than `Exec`, `Message` and `MakeDir`, wildcards in projects, profile-guided optimization, and PC (Win32) projects.

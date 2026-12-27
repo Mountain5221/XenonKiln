@@ -20,6 +20,13 @@ internal sealed class SdkInstaller
 
     public sealed record Plan(Dictionary<string, List<string>> Targets, int Ignored);
 
+    /// <summary>The only version whose results have been compared with Visual Studio's.</summary>
+    public const string TestedVersion = "2.0.21256.3";
+
+    /// <summary>What to tell someone whose installer isn't the tested one; null when it is.</summary>
+    internal static string? VersionNote(string version) => version.Trim() == TestedVersion ? null
+        : $"this installer's version is {version}, but xekiln is only tested with {TestedVersion}. Builds may fail or differ from Visual Studio's.";
+
     readonly List<Cabinet> _cabinets;
     public string Version { get; }
 

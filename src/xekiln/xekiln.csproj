@@ -16,6 +16,8 @@
     <SelfContained Condition="'$(RuntimeIdentifier)' != ''">true</SelfContained>
     <PublishTrimmed>true</PublishTrimmed>
     <DebugType>embedded</DebugType>
+    <!-- The embedded debug information would otherwise name the folder it was built in, and so the user's account. -->
+    <PathMap Condition="'$(Configuration)' == 'Release'">$(MSBuildProjectDirectory.Replace(',', ',,').Replace('=', '=='))=/_/src/xekiln</PathMap>
   </PropertyGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="xekiln.Tests" />
