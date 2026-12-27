@@ -55,17 +55,24 @@ internal sealed class Toolbox : IDisposable
     {
         Sdk = sdk;
         if (!OperatingSystem.IsWindows()) _wine = new(home, say);
-        ClearAbandoned(Path.Combine(home, "tmp"));
-        _temp = Path.Combine(home, "tmp", Guid.NewGuid().ToString("N")[..8]);
+        string sessions = Path.Combine(home, "xekiln-tmp"); // a plain "tmp" could be the user's own
+        ClearAbandoned(sessions);
+        _temp = Path.Combine(sessions, Guid.NewGuid().ToString("N")[..8]);
         Directory.CreateDirectory(_temp);
+        File.WriteAllText(Path.Combine(_temp, SessionMarker), "Made by xekiln. Deleted when the build ends.\n");
         if (_wine == null) TieChildrenToThisProcess();
     }
 
-    /// <summary>Removes session folders left by a build that was killed. A day's grace protects builds still running.</summary>
-    static void ClearAbandoned(string folder)
+    internal const string SessionMarker = "xekiln-session.txt";
+
+    /// <summary>
+    /// Removes session folders left by a build that was killed. A day's grace protects builds still running, and folders
+    /// without the marker aren't xekiln's to delete.
+    /// </summary>
+    internal static void ClearAbandoned(string folder)
     {
         if (!Directory.Exists(folder)) return;
-        foreach (string old in Directory.GetDirectories(folder).Where(d => Directory.GetLastWriteTimeUtc(d) < DateTime.UtcNow.AddDays(-1)))
+        foreach (string old in Directory.GetDirectories(folder).Where(d => File.Exists(Path.Combine(d, SessionMarker)) && Directory.GetLastWriteTimeUtc(d) < DateTime.UtcNow.AddDays(-1)))
             try { Directory.Delete(old, true); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
     }
 

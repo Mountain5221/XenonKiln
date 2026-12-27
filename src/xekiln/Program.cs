@@ -218,7 +218,8 @@ internal static class Program
         string sdk = InstalledSdk(); // the marker proves xekiln made this folder
         if (!yes)
         {
-            Console.Write($"Delete {sdk} and everything in it? [y/N] ");
+            string wine = !OperatingSystem.IsWindows() && Wine.IsOurs(Home) ? $" and the private Wine setup in {Path.Combine(Home, "wine")}" : "";
+            Console.Write($"Delete {sdk}{wine}, with everything inside? [y/N] ");
             if (Console.ReadLine()?.Trim().ToLowerInvariant() is not ("y" or "yes")) { Console.WriteLine("Nothing was deleted."); return 1; }
         }
         // Renaming fails as a whole while anything is in use, so a running build can't leave a half-deleted SDK.
