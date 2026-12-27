@@ -1,26 +1,42 @@
 # XenonKiln
 
-`xekiln` builds Xbox 360 projects the way Visual Studio 2010 and SDK 21256.3 do, from one folder. It unpacks what it needs
-from your own SDK installer. No installers run, no registry entries are made, and Visual Studio 2010 isn't needed.
-Delete the folder and it's gone.
+`xekiln` builds Visual Studio 2010 Xbox 360 projects from the command line. It extracts the tools, headers and
+libraries it needs from your Xbox 360 SDK 21256.3 installer. You can build without installing Visual Studio or
+running the SDK installer. Setup writes no registry entries.
 
 The [MIT license](LICENSE) covers XenonKiln. You supply your own licensed SDK installer. The SDK and optional XeXTool
 have their own terms and are kept out of Git.
 
-## Build from the checkout
+## Build from the checkout on Windows
 
-On Windows, use Git, PowerShell 7 and the .NET 10 SDK. Keep your SDK installer outside the checkout.
+Use **Windows 11 x64** with Git, PowerShell 7 and the .NET 10 SDK. Have your own Xbox 360 SDK 21256.3 installer
+ready outside the checkout. For Fedora, see the [Linux setup](docs/FEDORA.md).
+
+**Only build projects you trust.** Custom build steps and events can run ordinary commands on your PC.
+
+Open PowerShell 7 in the folder where you want to clone XenonKiln. Replace `../sdk-installer.exe` with the path
+to your installer and `../MyGame/MyGame.sln` with the path to your solution. Both examples are relative to the
+new `XenonKiln` folder.
 
 ```powershell
 git clone https://github.com/Mountain5221/XenonKiln.git
 cd XenonKiln
 pwsh -NoProfile -File ./build.ps1
 ./dist/win-x64/xekiln.exe setup "../sdk-installer.exe"
-./dist/win-x64/xekiln.exe build "../MyGame"
+./dist/win-x64/xekiln.exe info
 ```
 
-On Fedora, see the [Linux setup](docs/FEDORA.md). The build script writes a self-contained executable to
-`dist/linux-x64/xekiln` on Linux. The examples below use `xekiln` as shorthand for the executable's path.
+Check that `info` reports `version=2.0.21256.3`, then build the solution. The default configuration is `Release`.
+
+```powershell
+./dist/win-x64/xekiln.exe build "../MyGame/MyGame.sln"
+```
+
+Look for the line beginning with `->` under each project name to find its output file, even when the project
+sets a custom output directory.
+
+The examples below use `xekiln` as shorthand for `./dist/win-x64/xekiln.exe` on Windows or
+`./dist/linux-x64/xekiln` on Linux.
 
 ## Commands
 
@@ -51,29 +67,27 @@ to 16 MiB. A failed download or verification leaves the current copy in place.
 
 Only an explicit download command contacts the source. A project's own copy takes precedence during a build.
 
-## What works
+## Supported projects
 
-- Windows 11 with SDK 21256.3. Other SDK versions haven't been tried.
-- Visual Studio 2010 "Xbox 360" projects: applications, DLLs, static libraries, precompiled headers, project references,
-  custom build steps, build events and every normal configuration, including LTCG.
-- Custom `<Target>` steps that run commands, such as one that writes a version header. Commands can use programs on this
-  PC, such as `git`.
+XenonKiln builds Visual Studio 2010 Xbox 360 applications, DLLs and static libraries. It handles precompiled headers,
+project references, build events and custom `<Target>` steps such as generating a version header.
+
+Earlier Windows tests with SDK 21256.3 covered `Release`, `Debug`, `Profile` and `Release_LTCG` on nine SDK samples.
+See the [build and test results](docs/STATUS.md) for the comparisons and their limits.
 
 ## Limits
 
-- **Linux support is experimental.** Testing on Fedora 45 with Wine 11.23 covered a limited set of projects.
-  See [docs/FEDORA.md](docs/FEDORA.md) for setup and known limits.
+- **Linux support is experimental.** Earlier tests used Fedora 45 with Wine 11.23. Native Linux testing of
+  XenonKiln 0.2.0 is pending. See the [Fedora guide](docs/FEDORA.md) for known limits.
 - Only files that changed are compiled again. Skipped files don't repeat their warnings and keep their old `__DATE__` and
   `__TIME__`. Use `--rebuild` for releases, or whenever you want everything built again.
 - Builds can't contact a console. Deployment settings are ignored, and scripts inside a project that try to copy to a
   console fail. The SDK's console tools aren't unpacked.
-- Alternative SDKs aren't supported.
+- Other Microsoft SDK versions are untested. Alternative SDKs aren't supported.
 - Visual Studio 2008 projects (`.vcproj`) have to be converted with Visual Studio 2010 first, and usually need fixes
   after that. See docs/STATUS.md.
 - Not supported: MSBuild tasks other than `Exec`, `Message` and `MakeDir`, wildcards in projects, profile-guided optimization, and PC (Win32) projects.
   `xekiln` stops or prints a note instead of silently building something different.
-- Custom build steps and events in a project run as ordinary commands, as in Visual Studio. `xekiln` isolates the SDK; it
-  isn't a security sandbox. Only build projects you trust.
 
 ## Develop
 
@@ -91,4 +105,6 @@ dotnet test tests/xekiln.Tests -c Release
 - **A step uses `xextool`:** it isn't part of the SDK. Add yours once with `xekiln setup --xextool <file>`. `xekiln` runs it only
   when a project asks for it, and a project's own copy is used first.
 
-See [docs/DESIGN.md](docs/DESIGN.md) for how it works and [docs/STATUS.md](docs/STATUS.md) for what has been tested.
+See the [design notes](docs/DESIGN.md) for how XenonKiln reads projects, runs tools and decides which files to rebuild.
+
+AI tools helped with implementation, testing and documentation.
