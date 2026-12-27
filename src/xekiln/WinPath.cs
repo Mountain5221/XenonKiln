@@ -21,7 +21,7 @@ internal static class WinPath
 
     /// <summary>
     /// Windows ignores upper and lower case in file names, and projects rely on that. Linux doesn't, so this finds the
-    /// spelling that's on the disk. Parts that don't exist are left as they are.
+    /// spelling that's on the disk. It also ignores dots and spaces at the end of a name. Parts that don't exist are left as they are.
     /// </summary>
     static string AsOnDisk(string path)
     {
@@ -34,7 +34,8 @@ internal static class WinPath
             if (!Path.Exists(next))
             {
                 string? other = null;
-                try { other = Directory.EnumerateFileSystemEntries(found).Where(e => Path.GetFileName(e).Equals(parts[i], StringComparison.OrdinalIgnoreCase)).Min(StringComparer.Ordinal); }
+                string plain = parts[i].TrimEnd('.', ' ') is { Length: > 0 } trimmed ? trimmed : parts[i];
+                try { other = Directory.EnumerateFileSystemEntries(found).Where(e => Path.GetFileName(e) is var name && (name.Equals(parts[i], StringComparison.OrdinalIgnoreCase) || name.Equals(plain, StringComparison.OrdinalIgnoreCase))).Min(StringComparer.Ordinal); }
                 catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
                 if (other == null) return found.TrimEnd('/') + "/" + string.Join('/', parts[i..]) + (path.EndsWith('/') ? "/" : "");
                 next = other;

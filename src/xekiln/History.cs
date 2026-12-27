@@ -49,7 +49,7 @@ internal sealed class FileContents
 /// </summary>
 internal sealed class History
 {
-    const string Format = "x360 build history 1";
+    const string Format = "x360 build history 2"; // 1 could lack the headers inside a precompiled header
 
     public sealed class Entry(string command)
     {

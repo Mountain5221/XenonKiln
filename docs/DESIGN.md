@@ -62,6 +62,8 @@ a hash of each file that went in and came out. A step is skipped only when all o
   path has such letters, for example `Ł`, or `ø` on a US English PC.
 - **Project commands always run.** `xekiln` can't tell what they depend on. If they produce the same contents, nothing after
   them is repeated.
+- **Precompiled headers start fresh.** The old `.pch` is deleted before a new one is made. The compiler reuses one that
+  still fits without listing its headers, which would hide later edits to them, and it stops at one that was cut short.
 - **Same result as a full build.** The linker's `.ilk` file is deleted first, because continuing from it changes the layout.
   Minimal rebuild (`/Gm`) is turned off, because the compiler's own check misses new headers. It doesn't affect the program.
 
