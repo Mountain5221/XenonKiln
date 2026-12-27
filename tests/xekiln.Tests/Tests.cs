@@ -206,6 +206,30 @@ public class SwitchTests
     }
 }
 
+public class ReleaseTests
+{
+    [Fact]
+    public void DebugInformationHidesTheBuildFolder()
+    {
+#if !DEBUG
+        using var file = File.OpenRead(typeof(WinPath).Assembly.Location);
+        using var image = new System.Reflection.PortableExecutable.PEReader(file);
+        var embedded = image.ReadDebugDirectory().Single(e => e.Type == System.Reflection.PortableExecutable.DebugDirectoryEntryType.EmbeddedPortablePdb);
+        using var symbols = image.ReadEmbeddedPortablePdbDebugDirectoryData(embedded);
+        var reader = symbols.GetMetadataReader();
+        var names = reader.Documents.Select(d => reader.GetString(reader.GetDocument(d).Name)).ToList();
+        Assert.Contains("/_/src/xekiln/Program.cs", names);
+        Assert.All(names, n => Assert.StartsWith("/_/", n));
+#endif
+    }
+
+    [Theory]
+    [InlineData("2.0.21256.3", true)]
+    [InlineData("2.0.20353.0", false)]
+    [InlineData("unknown", false)]
+    public void NotesUntestedSdkVersions(string version, bool tested) => Assert.Equal(tested, SdkInstaller.VersionNote(version) == null);
+}
+
 public class ManifestTests
 {
     [Fact]

@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Security.Cryptography;
 
 namespace XenonKiln;
 
@@ -98,6 +99,11 @@ internal static class Program
         var clock = Stopwatch.StartNew();
         var source = new SdkInstaller(installer);
         var plan = SdkInstaller.MakePlan(source.ReadManifest());
+        if (SdkInstaller.VersionNote(source.Version) is { } note) Console.WriteLine($"note: {note}");
+        // There's no published hash to check against, but this lets people compare installers with a copy they trust.
+        string hash;
+        using (var stream = File.OpenRead(installer)) hash = Convert.ToHexStringLower(SHA256.HashData(stream));
+        Console.WriteLine($"Installer SHA-256: {hash}");
         Console.WriteLine($"Unpacking Xbox 360 SDK {source.Version} into {Sdk}");
         Directory.CreateDirectory(Home);
         string partial = Path.Combine(Home, "sdk.partial-" + Guid.NewGuid().ToString("N")[..8]);
@@ -106,7 +112,7 @@ internal static class Program
             int files = source.Unpack(plan, partial);
             Toolbox.ReplaceConsoleLibrary(partial);
             if (xextool != null) Toolbox.AddXexTool(partial, xextool);
-            File.WriteAllText(Path.Combine(partial, Marker), $"version={source.Version}\nfiles={files}\n");
+            File.WriteAllText(Path.Combine(partial, Marker), $"version={source.Version}\nfiles={files}\ninstaller-sha256={hash}\n");
             Directory.Move(partial, Sdk);
             Console.WriteLine($"Done: {files} files in {clock.Elapsed.TotalSeconds:0.0}s. Skipped {plan.Ignored} installer steps that would have changed this PC.");
         }
