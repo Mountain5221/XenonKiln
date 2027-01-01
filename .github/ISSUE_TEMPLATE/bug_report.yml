@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        **Don't attach SDK files, installers, XeXTool or anything built from them.** This issue is public, so remove private paths and project names from what you paste.
+        **Don't attach or paste SDK files, their contents, installers, XeXTool or anything built from them.** This issue is public, so remove private paths and project names from what you paste.
 
         Report security problems [privately](https://github.com/Mountain5221/XenonKiln/security/advisories/new) instead. For common build errors, see [If a build fails](https://github.com/Mountain5221/XenonKiln#if-a-build-fails).
   - type: textarea
@@ -25,8 +25,8 @@ body:
   - type: textarea
     id: info
     attributes:
-      label: Output of xekiln info
-      description: Hide any private part of the `location` path. If the command fails, give the Git revision you built instead.
+      label: CLI version or Git revision
+      description: If setup succeeded, include the output of `xekiln info` with private paths removed. If setup failed, give the Git revision you built.
       render: text
     validations:
       required: true
@@ -34,7 +34,7 @@ body:
     id: system
     attributes:
       label: Operating system
-      description: On Linux, include the Wine version.
+      description: On Fedora, include the Wine version.
       placeholder: Windows 11 x64, or Fedora 45 with Wine 11.23
     validations:
       required: true

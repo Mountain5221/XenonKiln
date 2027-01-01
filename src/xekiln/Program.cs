@@ -6,25 +6,28 @@ namespace XenonKiln;
 internal static class Program
 {
     const string Help = """
-        xekiln - builds Xbox 360 projects. Bring your own SDK installer; nothing is installed on this PC.
+        xekiln builds Visual Studio 2010 Xbox 360 projects on Windows 11 and Fedora.
+        Use your own licensed Xbox 360 SDK 21256.3 installer. Only build projects you trust.
 
-          xekiln setup <SDK installer.exe>     Unpack what builds need into xekiln's own folder
+          xekiln setup <SDK installer.exe>     Unpack the SDK tools without running the installer
           xekiln setup --xextool <file>        Add your own xextool, for projects that use it
           xekiln setup --download-xextool <https-url> --sha256 <hash>
                                              Download an EXE or ZIP and verify its SHA-256 before installing
-          xekiln build [project] [options]     Build a .sln, a .vcxproj, or the one in this folder
+          xekiln build [path] [options]        Build a .sln or .vcxproj. Default: current folder
+                                               In a folder, look for one .sln first, then one .vcxproj
           xekiln blast <file.xlast> [switches] Make a container with the SDK's blast (default: /install:Local)
-          xekiln info                          Show where the SDK is and how big it is
-          xekiln remove [--yes]                Delete the unpacked SDK, and xekiln's copy of xextool
+          xekiln info                          Show versions, SDK location and size, and xextool status
+          xekiln remove [--yes]                Delete the entire sdk folder and private Wine setup on Linux
+                                               Use --yes to skip confirmation
 
         Build options:
           -c, --config <name>        Configuration to build (default: Release)
-          --project <name>           Build only this project from a solution (repeatable)
+          --project <name>           Select a solution project and its dependencies (repeatable)
           -p:<Name>=<value>          Override a project setting
           --link-arg <switch>        Add a linker switch (repeatable)
-          -j, --jobs <number>        Files to compile at once (default: half of this PC's processor threads)
-          --rebuild                  Build everything again, not just what changed
-          --fast                     Keep debug information in object files (/Z7). Much faster on Linux
+          -j, --jobs <number>        Compile 1 to 64 files at once (default: half the threads, at least 1)
+          --rebuild                  Build again without reusing previous results
+          --fast                     Use /Z7 instead of /Zi for compiler debug info. Can speed up Wine builds
           -v, --verbose              Show every command
 
         The SDK lives in the 'sdk' folder beside xekiln. Set XEKILN_HOME to keep it somewhere else.

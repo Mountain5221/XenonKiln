@@ -1,6 +1,9 @@
-"""Compare two Xbox 360 program images section by section, separating build stamps from real differences.
+"""Compare two Xbox 360 program images, excluding selected build stamps.
 
-Usage: python compare_images.py ours.bin reference.bin   (images extracted from a XEX, or linker .exe files)
+Usage: python tests/compare_images.py work/linux.exe work/windows.exe
+Use linker .exe files or program images already extracted from a XEX.
+Exit status 0 means the layouts match and no differences were found outside
+the excluded bytes. See docs/COMPARING.md for preparation and limitations.
 """
 import struct, sys
 
