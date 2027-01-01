@@ -34,12 +34,14 @@ internal sealed class Wine : IDisposable
     readonly Process _watcher;
     FileStream? _use;
     int _runs;
+    int _commandCodePage;
 
     static string FolderOf(string home) => Path.Combine(home, "wine");
     static string LockOf(string home) => Path.Combine(home, "wine.lock");
     string Prefix => Path.Combine(_folder, "prefix");
     const string ReadyMarker = "x360-wine.txt", OwnerMarker = "xekiln-owned.txt";
     string Ready => Path.Combine(_folder, ReadyMarker);
+    string EncodingSample => Path.Combine(_folder, "cmd-encoding.txt");
 
     /// <summary>True if xekiln made the Wine folder. The ready marker alone covers setups made before the owner marker existed.</summary>
     internal static bool IsOurs(string home) => new[] { OwnerMarker, ReadyMarker }.Any(m => File.Exists(Path.Combine(FolderOf(home), m)));
@@ -79,6 +81,8 @@ internal sealed class Wine : IDisposable
                 if (File.Exists(Ready))
                 {
                     CheckRuntime(Prefix);
+                    // Older setups used the Fedora default and have no sample.
+                    _commandCodePage = File.Exists(EncodingSample) ? CommandCodePage(File.ReadAllBytes(EncodingSample)) : 437;
                     return;
                 }
                 _use.Dispose();
@@ -134,8 +138,13 @@ internal sealed class Wine : IDisposable
         Finish(Prepare("wineboot", ["-i"], "mscoree=d;")); // without .NET, which would add a separate installation
         // Tools never need a window, and without this Wine complains about the missing desktop.
         Finish(Prepare("wine", ["reg", "add", @"HKCU\Software\Wine\Drivers", "/v", "Graphics", "/d", "null", "/f"]));
+        // Wine versions differ in how cmd encodes redirected output. Sample it once inside the private setup.
+        var probe = Prepare("wine", ["cmd", "/d", "/c", "echo é>cmd-encoding.txt"]);
+        probe.WorkingDirectory = _folder;
+        Finish(probe);
         Finish(Prepare("wineserver", ["-k"])); // also saves the registry
         CheckRuntime(Prefix);
+        CommandCodePage(File.ReadAllBytes(EncodingSample));
         File.WriteAllText(Ready, "Made by xekiln. Deleted by 'xekiln remove'.\n");
 
         static void Finish(ProcessStartInfo start)
@@ -201,8 +210,18 @@ internal sealed class Wine : IDisposable
         return result.ToString();
     }
 
-    // Wine's cmd uses the DOS code page. The SDK tools use Windows-1252, even when launched by cmd.
-    internal static Encoding OutputEncoding(bool sdkTool) => CodePagesEncodingProvider.Instance.GetEncoding(sdkTool ? 1252 : 437)!;
+    internal static int CommandCodePage(byte[] sample) => sample switch
+    {
+        [0x82, 13, 10] => 437,
+        [0xe9, 13, 10] => 1252,
+        _ => throw new UserError("Wine's cmd returned an unexpected encoding for redirected output."),
+    };
+
+    // The SDK tools use Windows-1252 even when launched by cmd.
+    internal static Encoding OutputEncoding(bool sdkTool, int commandCodePage) =>
+        CodePagesEncodingProvider.Instance.GetEncoding(sdkTool ? 1252 : commandCodePage)!;
+
+    public Encoding OutputEncoding(bool sdkTool) => OutputEncoding(sdkTool, _commandCodePage);
 
     /// <summary>
     /// False if the tools can't write a path as it is. They swap other letters for similar ones, which could name another file.

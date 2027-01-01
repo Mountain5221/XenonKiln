@@ -31,7 +31,8 @@ data hashes, checksums and timestamps.
 
 In a restricted environment, Wine reported success with an empty 32-bit system directory. `xekiln` now stops
 before marking that setup ready. A retry on the host completed setup and ran a project command. The command's
-output also showed that Wine's `cmd` uses code page 437. Reading it that way fixed the display of `café`.
+output showed that Wine 11.23 on Fedora uses code page 437. The Ubuntu CI runner with Wine 10.0 wrote
+the same text in Windows-1252. Setup now checks the encoding of redirected `cmd` output before the first build.
 
 ### Warnings in the small solution
 

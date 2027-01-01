@@ -160,7 +160,7 @@ internal sealed class Toolbox : IDisposable
             foreach (var (name, value) in environment) start.Environment[name] = value;
         }
         start.RedirectStandardOutput = start.RedirectStandardError = start.RedirectStandardInput = true;
-        if (_wine != null) start.StandardOutputEncoding = start.StandardErrorEncoding = Wine.OutputEncoding(sdkTool);
+        if (_wine != null) start.StandardOutputEncoding = start.StandardErrorEncoding = _wine.OutputEncoding(sdkTool);
 
         using var process = Process.Start(start)!;
         process.StandardInput.Close();
