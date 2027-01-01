@@ -23,6 +23,10 @@ Wine routes messages between the compilers and their debug-information helper th
 This can limit the benefit of increasing `-j`. For everyday builds, `--fast` stores debug information in each object
 file and avoids most of that traffic. Linking still uses the helper.
 
+If the linker reports LNK4206 with `--fast`, a static library may have a precompiled header whose object
+file the linker didn't pull in. Use a normal build when you need the missing debug information.
+See the [warning investigation](STATUS.md#warnings-in-the-small-solution).
+
 Most of the 1.7 GB for the Wine setup is Wine's own copy of its Windows libraries.
 
 ## Compare with Windows

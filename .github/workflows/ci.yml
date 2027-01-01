@@ -58,3 +58,13 @@ jobs:
           if ($LASTEXITCODE -ne 0 -or -not ($info -match '^xekiln=\d+\.\d+\.\d+$') -or 'version=2.0.21256.3' -notin $info) {
             throw 'The CLI did not report both versions.'
           }
+      - name: Install Wine with 32-bit support
+        if: runner.os == 'Linux'
+        run: |
+          sudo dpkg --add-architecture i386
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends wine wine64 wine32:i386
+          wine --version
+      - name: Run a generated project through Wine
+        if: runner.os == 'Linux'
+        run: bash tests/wine-smoke.sh

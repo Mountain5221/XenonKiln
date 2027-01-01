@@ -8,6 +8,9 @@ compilation, linking and output comparisons.
 - **Unit tests:** GitHub Actions builds the executable and runs the tests on Windows and Ubuntu for every pull request
   and push to `main`. The tests use generated inputs, not an Xbox 360 SDK or Wine. A few apply to only one system. On the
   other they return early but still count as passed.
+- **Wine smoke test:** the Ubuntu job also runs a generated Makefile project with the published CLI. It checks a
+  32-bit command, accented output, private temporary files, prefix reuse, the full exit code and Wine shutdown.
+  It needs no Xbox SDK.
 - **Windows 11:** a clean checkout built with the .NET 10 SDK and passed the unit tests.
 - **Linux:** real builds pass on Fedora 45 with Wine and the SDK. See [Linux validation](#linux-validation).
 
@@ -26,13 +29,23 @@ All 16 linker images matched across systems outside build stamps. The XEX settin
 and DLL also matched in all four configurations, normally and with `--fast`. The comparison excluded packed
 data hashes, checksums and timestamps.
 
-The DLL produced warnings IM1034 and IM1040 about a missing system module export container. With `--fast`,
-the linker also reported LNK4206 for missing precompiled type information in two library objects. The earlier
-Linux builds reported the same warnings. The comparisons cover the linker images, and the DLL was not run.
-
 In a restricted environment, Wine reported success with an empty 32-bit system directory. `xekiln` now stops
 before marking that setup ready. A retry on the host completed setup and ran a project command. The command's
 output also showed that Wine's `cmd` uses code page 437. Reading it that way fixed the display of `café`.
+
+### Warnings in the small solution
+
+Windows and Linux reported the same warnings. The following checks used disposable copies of the Release
+project on Fedora. The DLL was not run.
+
+- **IM1034 and IM1040:** the DLL's XEX configuration requests a system module with `<sysdll/>` but supplies
+  no export container. Using an ordinary DLL configuration with a title ID in place of the system module
+  setting and its fixed base address cleared both warnings. This changes the XEX configuration.
+- **LNK4070:** the module definition names `Plug.dll` while the linker writes `Plug.exe`. Naming `Plug.exe`
+  in the definition cleared the warning and changed the embedded export name.
+- **LNK4206:** in Release, Debug and Profile with `--fast`, the linker omitted the library's unreferenced
+  `pch.obj` and lost debug information for two objects that used the precompiled header. Explicitly linking
+  `pch.obj` cleared the warning but changed the linker image. A normal build avoided the warning.
 
 ### December 2026
 
