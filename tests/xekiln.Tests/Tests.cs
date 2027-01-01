@@ -82,7 +82,11 @@ public class WineTests
     [InlineData(new byte[] { 0x7A, 0xE9, 0x20, 0x96, 0x80 }, "z\u00E9 \u2013\u20AC")]
     [InlineData(new byte[] { 0x8A, 0x9C, 0x9F, 0xFF }, "\u0160\u0153\u0178\u00FF")]
     [InlineData(new byte[] { 0x61, 0x5C, 0x62 }, @"a\b")]
-    public void ReadsTheToolsCharacterSet(byte[] written, string expected) => Assert.Equal(expected, Wine.FromWestern(System.Text.Encoding.Latin1.GetString(written)));
+    public void ReadsTheToolsCharacterSet(byte[] written, string expected) => Assert.Equal(expected, Wine.OutputEncoding(sdkTool: true).GetString(written));
+
+    [Fact]
+    public void ReadsWineCommandOutput() =>
+        Assert.Equal("café £", Wine.OutputEncoding(sdkTool: false).GetString([0x63, 0x61, 0x66, 0x82, 0x20, 0x9c]));
 
     [Theory]
     [InlineData("Z:\\caf\u00E9 \u2013 \u20AC\\a.h", true)]
@@ -158,6 +162,18 @@ public sealed class OwnershipTests : IDisposable
         Assert.Equal([Path.GetDirectoryName(theirs)!], Directory.GetFileSystemEntries(_home));
         Assert.Equal(0, Unfinished.Clear(_home));
         Assert.Equal(0, Unfinished.Clear(Path.Combine(_home, "none")));
+    }
+
+    [Fact]
+    public void RequiresThe32BitRuntimeEvenWhenWinebootSucceeded()
+    {
+        string prefix = Path.Combine(_home, "wine", "prefix");
+        foreach (string file in new[] { "cmd.exe", "kernel32.dll" })
+            Put("wine", "prefix", "drive_c", "windows", "system32", file);
+        Assert.Contains("32-bit", Assert.Throws<UserError>(() => Wine.CheckRuntime(prefix)).Message);
+        foreach (string file in new[] { "cmd.exe", "kernel32.dll" })
+            Put("wine", "prefix", "drive_c", "windows", "syswow64", file);
+        Wine.CheckRuntime(prefix);
     }
 
     [Fact]

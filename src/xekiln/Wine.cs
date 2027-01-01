@@ -63,7 +63,7 @@ internal sealed class Wine : IDisposable
     public Wine(string home, Action<string> say)
     {
         (_folder, _lockFile) = (FolderOf(home), LockOf(home));
-        foreach (string tool in new[] { "wine", "wineserver", "flock" })
+        foreach (string tool in new[] { "wine", "wineboot", "wineserver", "flock" })
             if (!(Environment.GetEnvironmentVariable("PATH") ?? "").Split(':').Any(f => f.Length > 0 && File.Exists(Path.Combine(f, tool))))
                 throw new UserError($"Building on Linux needs '{tool}', which isn't installed. On Fedora: sudo dnf install {(tool == "flock" ? "util-linux" : "wine")}");
 
@@ -76,7 +76,11 @@ internal sealed class Wine : IDisposable
             while (true)
             {
                 _use = Lock(_lockFile, alone: false);
-                if (File.Exists(Ready)) return;
+                if (File.Exists(Ready))
+                {
+                    CheckRuntime(Prefix);
+                    return;
+                }
                 _use.Dispose();
                 using (Lock(_lockFile, alone: true))
                     if (!File.Exists(Ready)) Create(home, say);
@@ -110,6 +114,15 @@ internal sealed class Wine : IDisposable
         return true;
     }
 
+    /// <summary>Wine can finish wineboot successfully with only the 64-bit tools installed. The SDK needs 32-bit Wine.</summary>
+    internal static void CheckRuntime(string prefix)
+    {
+        string windows = Path.Combine(prefix, "drive_c", "windows");
+        foreach (string file in new[] { "cmd.exe", "kernel32.dll" })
+            if (!File.Exists(Path.Combine(windows, "system32", file)) || !File.Exists(Path.Combine(windows, "syswow64", file)))
+                throw new UserError($"Wine setup in {prefix} is incomplete. Building on Linux needs Wine with 32-bit Windows support. On Fedora: sudo dnf install wine. If this is an old setup, move the 'wine' folder aside and build again.");
+    }
+
     void Create(string home, Action<string> say)
     {
         say("Preparing Wine. This happens once.");
@@ -122,6 +135,7 @@ internal sealed class Wine : IDisposable
         // Tools never need a window, and without this Wine complains about the missing desktop.
         Finish(Prepare("wine", ["reg", "add", @"HKCU\Software\Wine\Drivers", "/v", "Graphics", "/d", "null", "/f"]));
         Finish(Prepare("wineserver", ["-k"])); // also saves the registry
+        CheckRuntime(Prefix);
         File.WriteAllText(Ready, "Made by xekiln. Deleted by 'xekiln remove'.\n");
 
         static void Finish(ProcessStartInfo start)
@@ -187,13 +201,8 @@ internal sealed class Wine : IDisposable
         return result.ToString();
     }
 
-    /// <summary>
-    /// Finishes reading text in character set 1252 that was read as Latin-1. They differ only from 80 to 9F.
-    /// </summary>
-    internal static string FromWestern(string text)
-    {
-        return text.AsSpan().ContainsAnyInRange('\x80', '\x9F') ? string.Concat(text.Select(c => c is >= '\x80' and <= '\x9F' ? Differ[c - 0x80] : c)) : text;
-    }
+    // Wine's cmd uses the DOS code page. The SDK tools use Windows-1252, even when launched by cmd.
+    internal static Encoding OutputEncoding(bool sdkTool) => CodePagesEncodingProvider.Instance.GetEncoding(sdkTool ? 1252 : 437)!;
 
     /// <summary>
     /// False if the tools can't write a path as it is. They swap other letters for similar ones, which could name another file.

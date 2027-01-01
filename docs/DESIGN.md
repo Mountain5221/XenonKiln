@@ -113,7 +113,8 @@ finds the spelling that's on the disk, because projects often use different uppe
 
 - **Private Wine setup:** the first build creates one in `XEKILN_HOME/wine` (1.7 GB), with its own home folder. `~/.wine` is
   never used, and menu entries, .NET and windows are turned off. `xekiln remove` deletes it. A `wine` folder without
-  `xekiln`'s marker is never used or deleted.
+  `xekiln`'s marker is never used or deleted. Wine can report a successful setup with only its 64-bit components
+  present. Before marking the setup ready, `xekiln` checks for both versions of `cmd.exe` and `kernel32.dll`.
 - **Nothing left running:** a small shell process waits for `xekiln` to end, even if it's killed, then stops that Wine setup
   and removes the folder Wine leaves in `/tmp`. It takes the place of the Windows job object.
 - **Several builds at once:** builds share a lock (`wine.lock`), and the last one out stops Wine. If a build is killed
@@ -121,6 +122,6 @@ finds the spelling that's on the disk, because projects often use different uppe
 - **Exit codes and `TEMP`:** Linux cuts exit codes to 8 bits and Wine ignores `TEMP` from outside, so each tool starts from a
   short script inside Wine that sets one and reports the other.
 - **Other alphabets in project commands:** Wine's `cmd` reads scripts in an old character set, so those characters are
-  passed in variables. The compiler's own character set (1252) is left alone, because it affects output. `xekiln` reads the SDK
-  tools' messages in it too. They swap letters it lacks for similar ones, which could name another folder's header, so
+  passed in variables. `xekiln` reads project command output in code page 437 and SDK messages in Windows-1252.
+  The SDK tools swap letters their character set lacks for similar ones, which could name another folder's header, so
   nothing is skipped when a path has such letters.

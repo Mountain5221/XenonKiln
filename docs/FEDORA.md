@@ -10,7 +10,12 @@
 3. Run `./dist/linux-x64/xekiln setup "/path/to/XBOX360 SDK 21256.3.exe"`. If you need XeXTool, follow the
    [optional setup](../README.md#optional-xextool) with the Windows executable.
 
-The first build also prepares Wine, which takes several seconds and 1.7 GB.
+The first build also prepares Wine, which takes several seconds and 1.7 GB. The SDK tools are 32-bit Windows
+programs. On Fedora x64, `xekiln` checks for both the 64-bit and 32-bit components before marking Wine ready.
+
+If Wine setup fails, fix the reported problem and run the build again. The next build retries an unfinished setup.
+For an incomplete setup marked ready by an older version, close any builds and rename the `wine` folder beside
+`sdk`. The next build creates a fresh one.
 
 ## Build speed and disk space
 
@@ -32,6 +37,7 @@ Most of the 1.7 GB for the Wine setup is Wine's own copy of its Windows librarie
 
 - Project commands run in Wine's `cmd`. They can't use Linux programs such as `git`, and .NET programs don't run.
 - Only `Z:` (the whole Linux disk) works for project files. A path on another drive, such as `D:\`, isn't found.
-- Accented letters printed by a project's own commands may show as `�`. File names themselves are right.
+- Wine's `cmd` prints messages in code page 437. It can print `é`, but may replace other characters with `?`.
+  Programs that print in a different encoding may also display incorrectly.
 - The SDK's tools can only write Western European letters, such as `é`. If a project's path has others, such as `Ł` or `я`,
   `xekiln` can't tell which headers were used, so it compiles and links everything every time.
