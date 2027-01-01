@@ -67,4 +67,7 @@ jobs:
           wine --version
       - name: Run a generated project through Wine
         if: runner.os == 'Linux'
-        run: bash tests/wine-smoke.sh
+        run: |
+          # Ubuntu ships wineserver in a library directory outside the runner's PATH.
+          server=$(dpkg-query -L wine64 | grep '/wineserver$')
+          PATH="$PATH:${server%/*}" bash tests/wine-smoke.sh
