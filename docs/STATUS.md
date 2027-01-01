@@ -13,6 +13,29 @@ compilation, linking and output comparisons.
 
 ## Linux validation
 
+### Fedora 45 follow-up
+
+On Fedora 45 x64 with Wine 11.23 Staging and SDK 21256.3, the small solution built in Release, Debug, Profile
+and Release_LTCG, both normally and with `--fast`. Four builds ran concurrently in separate project folders
+sharing one Wine setup. All 16 linker images matched the corresponding earlier Linux builds outside build
+stamps, with `/PDBALTPATH:build.pdb` on both sides. An unchanged library was skipped, a precompiled header edit
+changed the application, and a truncated precompiled header was rebuilt.
+
+The saved Linux and Windows runs used identical copies of the small solution and the same debug-file path.
+All 16 linker images matched across systems outside build stamps. The XEX settings checked for the application
+and DLL also matched in all four configurations, normally and with `--fast`. The comparison excluded packed
+data hashes, checksums and timestamps.
+
+The DLL produced warnings IM1034 and IM1040 about a missing system module export container. With `--fast`,
+the linker also reported LNK4206 for missing precompiled type information in two library objects. The earlier
+Linux builds reported the same warnings. The comparisons cover the linker images, and the DLL was not run.
+
+In a restricted environment, Wine reported success with an empty 32-bit system directory. `xekiln` now stops
+before marking that setup ready. A retry on the host completed setup and ran a project command. The command's
+output also showed that Wine's `cmd` uses code page 437. Reading it that way fixed the display of `café`.
+
+### December 2026
+
 Tested on 27 December 2026 with Fedora 45 x64 (kernel 7.3.10), Wine 11.23 Staging, .NET SDK 10.0.204, PowerShell 7.6.9 and
 SDK 21256.3, on btrfs. The tests started from revision d5bcfc0 and found the bugs below. The results are for 0.2.0 with them fixed.
 
@@ -55,7 +78,6 @@ Bugs found and fixed:
 
 Not tested yet:
 
-- Comparison with Windows for the small solution, and for the Debug, Profile and Release_LTCG configurations.
 - Containers on a console, and comparison with containers made on Windows.
 - Another Linux distribution or Wine version.
 

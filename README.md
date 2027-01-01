@@ -77,8 +77,8 @@ See the [build and test results](docs/STATUS.md) for the comparisons and their l
 
 ## Limits
 
-- **Linux support is experimental.** Real builds pass on Fedora 45 with Wine 11.23, and one larger
-  solution matched its Windows build. See the [results](docs/STATUS.md#linux-validation) and the
+- **Linux support is experimental.** Real builds pass on Fedora 45 with Wine 11.23. A small solution
+  matched Windows in four configurations, and a larger solution matched in Release. See the [results](docs/STATUS.md#linux-validation) and the
   [Fedora guide](docs/FEDORA.md) for known limits.
 - Only files that changed are compiled again. Skipped files don't repeat their warnings and keep their old `__DATE__` and
   `__TIME__`. Use `--rebuild` for releases, or whenever you want everything built again.

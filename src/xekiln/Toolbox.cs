@@ -160,8 +160,7 @@ internal sealed class Toolbox : IDisposable
             foreach (var (name, value) in environment) start.Environment[name] = value;
         }
         start.RedirectStandardOutput = start.RedirectStandardError = start.RedirectStandardInput = true;
-        bool western = _wine != null && sdkTool;
-        if (western) start.StandardOutputEncoding = start.StandardErrorEncoding = Encoding.Latin1;
+        if (_wine != null) start.StandardOutputEncoding = start.StandardErrorEncoding = Wine.OutputEncoding(sdkTool);
 
         using var process = Process.Start(start)!;
         process.StandardInput.Close();
@@ -172,7 +171,7 @@ internal sealed class Toolbox : IDisposable
         foreach (var reader in new[] { process.StandardOutput, process.StandardError })
             new Thread(() =>
             {
-                try { while (reader.ReadLine() is { } line) lines.Add(western ? Wine.FromWestern(line) : line); }
+                try { while (reader.ReadLine() is { } line) lines.Add(line); }
                 catch (Exception e) when (e is IOException or ObjectDisposedException or OperationCanceledException) { }
                 Interlocked.Decrement(ref open);
             }) { IsBackground = true }.Start();
