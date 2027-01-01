@@ -34,6 +34,16 @@ before marking that setup ready. A retry on the host completed setup and ran a p
 output showed that Wine 11.23 on Fedora uses code page 437. The Ubuntu CI runner with Wine 10.0 wrote
 the same text in Windows-1252. Setup now checks the encoding of redirected `cmd` output before the first build.
 
+### LIVE container comparison
+
+On Fedora 45 with Wine 11.23 Staging and SDK 21256.3, `xekiln blast` built a LIVE container from a copy
+of the Windows project. The copy used relative paths for the two icons and the Windows build's saved
+`nxebg.jpg` because the original image was missing.
+
+The Linux and Windows containers matched byte for byte. Both were 380,928 bytes with SHA-256
+`35fa1ea7a34ec095c6772660ad087eb14076dfa73e12101b90782f6e506528e9`. The output filenames differed.
+The intermediate `content.xbx` files differed only in the tool version and the two icon paths.
+
 ### Warnings in the small solution
 
 Windows and Linux reported the same warnings. The following checks used disposable copies of the Release
@@ -92,8 +102,8 @@ Bugs found and fixed:
 
 Not tested yet:
 
-- Containers on a console, and comparison with containers made on Windows.
-- Another Linux distribution or Wine version.
+- Containers on a console and comparison of `blast /build` cabinets with Windows.
+- A full SDK build on another Linux distribution or Wine version.
 
 ## Earlier build comparisons
 
