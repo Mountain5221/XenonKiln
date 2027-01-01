@@ -23,6 +23,10 @@ Wine routes messages between the compilers and their debug-information helper th
 This can limit the benefit of increasing `-j`. For everyday builds, `--fast` stores debug information in each object
 file and avoids most of that traffic. Linking still uses the helper.
 
+If the linker reports LNK4206 with `--fast`, a static library may have a precompiled header whose object
+file the linker didn't pull in. Use a normal build when you need the missing debug information.
+See the [warning investigation](STATUS.md#warnings-in-the-small-solution).
+
 Most of the 1.7 GB for the Wine setup is Wine's own copy of its Windows libraries.
 
 ## Compare with Windows
@@ -37,7 +41,7 @@ Most of the 1.7 GB for the Wine setup is Wine's own copy of its Windows librarie
 
 - Project commands run in Wine's `cmd`. They can't use Linux programs such as `git`, and .NET programs don't run.
 - Only `Z:` (the whole Linux disk) works for project files. A path on another drive, such as `D:\`, isn't found.
-- Wine's `cmd` prints messages in code page 437. It can print `é`, but may replace other characters with `?`.
+- Wine's `cmd` can replace characters it can't print with `?`. On Fedora with Wine 11.23 it uses code page 437.
   Programs that print in a different encoding may also display incorrectly.
 - The SDK's tools can only write Western European letters, such as `é`. If a project's path has others, such as `Ł` or `я`,
   `xekiln` can't tell which headers were used, so it compiles and links everything every time.

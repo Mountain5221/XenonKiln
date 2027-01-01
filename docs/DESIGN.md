@@ -122,6 +122,7 @@ finds the spelling that's on the disk, because projects often use different uppe
 - **Exit codes and `TEMP`:** Linux cuts exit codes to 8 bits and Wine ignores `TEMP` from outside, so each tool starts from a
   short script inside Wine that sets one and reports the other.
 - **Other alphabets in project commands:** Wine's `cmd` reads scripts in an old character set, so those characters are
-  passed in variables. `xekiln` reads project command output in code page 437 and SDK messages in Windows-1252.
+  passed in variables. Setup checks whether `cmd` writes redirected output in code page 437 or Windows-1252.
+  `xekiln` reads project command output accordingly and SDK messages in Windows-1252.
   The SDK tools swap letters their character set lacks for similar ones, which could name another folder's header, so
   nothing is skipped when a path has such letters.

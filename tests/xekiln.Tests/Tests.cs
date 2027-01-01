@@ -82,11 +82,17 @@ public class WineTests
     [InlineData(new byte[] { 0x7A, 0xE9, 0x20, 0x96, 0x80 }, "z\u00E9 \u2013\u20AC")]
     [InlineData(new byte[] { 0x8A, 0x9C, 0x9F, 0xFF }, "\u0160\u0153\u0178\u00FF")]
     [InlineData(new byte[] { 0x61, 0x5C, 0x62 }, @"a\b")]
-    public void ReadsTheToolsCharacterSet(byte[] written, string expected) => Assert.Equal(expected, Wine.OutputEncoding(sdkTool: true).GetString(written));
+    public void ReadsTheToolsCharacterSet(byte[] written, string expected) => Assert.Equal(expected, Wine.OutputEncoding(sdkTool: true, 437).GetString(written));
 
-    [Fact]
-    public void ReadsWineCommandOutput() =>
-        Assert.Equal("café £", Wine.OutputEncoding(sdkTool: false).GetString([0x63, 0x61, 0x66, 0x82, 0x20, 0x9c]));
+    [Theory]
+    [InlineData(new byte[] { 0x82, 13, 10 }, 437)]
+    [InlineData(new byte[] { 0xe9, 13, 10 }, 1252)]
+    public void ReadsWineCommandOutput(byte[] sample, int expected)
+    {
+        int page = Wine.CommandCodePage(sample);
+        Assert.Equal(expected, page);
+        Assert.Equal("é\r\n", Wine.OutputEncoding(sdkTool: false, page).GetString(sample));
+    }
 
     [Theory]
     [InlineData("Z:\\caf\u00E9 \u2013 \u20AC\\a.h", true)]
