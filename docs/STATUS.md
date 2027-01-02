@@ -1,22 +1,30 @@
-# Build and test status
+# Build and test results
 
-XenonKiln 0.2.0 targets Visual Studio 2010 Xbox 360 projects with SDK 21256.3. The checks below cover setup,
-compilation, linking and output comparisons.
+XenonKiln 0.2.0 supports Windows 11 x64 and Fedora x64 for Visual Studio 2010 Xbox 360 projects.
+The SDK builds used version 21256.3. The final tested source is revision `ce59322`.
 
-## Version 0.2.0
+## What was tested
 
-- **Unit tests:** GitHub Actions builds the executable and runs the tests on Windows and Ubuntu for every pull request
-  and push to `main`. The tests use generated inputs, not an Xbox 360 SDK or Wine. A few apply to only one system. On the
-  other they return early but still count as passed.
-- **Wine smoke test:** the Ubuntu job also runs a generated Makefile project with the published CLI. It checks a
-  32-bit command, accented output, private temporary files, prefix reuse, the full exit code and Wine shutdown.
-  It needs no Xbox SDK.
-- **Windows 11:** a clean checkout built with the .NET 10 SDK and passed the unit tests.
-- **Linux:** real builds pass on Fedora 45 with Wine and the SDK. See [Linux validation](#linux-validation).
+| Environment | Checks and results |
+| --- | --- |
+| Windows 11 | A clean checkout built with the .NET 10 SDK and passed the unit tests. Windows builds supplied the reference outputs for the Fedora comparisons. |
+| Fedora 45 with Wine 11.23 Staging | The small solution's linker images matched Windows outside build stamps in four configurations, with and without `--fast`. The larger solution matched in Release apart from build stamps and an embedded time. One LIVE container matched byte for byte. |
+| Windows and Ubuntu in GitHub Actions | Both jobs build the CLI and run generated tests. Ubuntu also runs a generated Makefile project through Wine. These checks require no Xbox SDK. |
+| Earlier Windows builds | In the 0.1.0 development series, 244 of 246 SDK sample projects built in Release. Nine samples matched the reference in four configurations each, with the exceptions described below. |
+
+See the [Fedora results](#linux-validation), [earlier comparisons](#earlier-build-comparisons) and
+[comparison procedure](COMPARING.md). Full SDK builds on other Linux distributions and Wine versions,
+console testing and Windows comparisons of `blast /build` cabinets remain untested.
+
+### Automated checks
+
+GitHub Actions runs on pull requests and pushes to `main`. Some unit tests return early on the other
+operating system and still count as passed. The Ubuntu Wine check covers a 32-bit command, accented output,
+private temporary files, reuse of the Wine setup, the full exit code and Wine shutdown.
 
 ## Linux validation
 
-### Fedora 45 follow-up
+### Fedora 45 follow-up comparisons
 
 On Fedora 45 x64 with Wine 11.23 Staging and SDK 21256.3, the small solution built in Release, Debug, Profile
 and Release_LTCG, both normally and with `--fast`. Four builds ran concurrently in separate project folders
@@ -58,10 +66,11 @@ project on Fedora. The DLL was not run.
   `pch.obj` and lost debug information for two objects that used the precompiled header. Explicitly linking
   `pch.obj` cleared the warning but changed the linker image. A normal build avoided the warning.
 
-### December 2026
+### December 2026 build checks
 
-Tested on 27 December 2026 with Fedora 45 x64 (kernel 7.3.10), Wine 11.23 Staging, .NET SDK 10.0.204, PowerShell 7.6.9 and
-SDK 21256.3, on btrfs. The tests started from revision d5bcfc0 and found the bugs below. The results are for 0.2.0 with them fixed.
+Testing began on 27 December 2026 at revision `d5bcfc0`. The table reports results after the fixes below.
+The system ran Fedora 45 x64 (kernel 7.3.10), Wine 11.23 Staging, .NET SDK 10.0.204, PowerShell 7.6.9 and
+SDK 21256.3 on btrfs.
 
 | Check | Result |
 | --- | --- |
@@ -73,9 +82,9 @@ SDK 21256.3, on btrfs. The tests started from revision d5bcfc0 and found the bug
 | SDK sample framework | The 49-file library built with `--fast` in all six of its configurations, including CodeAnalysis and Profile_FastCap. |
 | Incremental builds | Edited sources, headers, precompiled headers and settings, older timestamps, same-named headers and libraries, and an edit during a compile all matched `--rebuild`. |
 | Damaged files | Deleted, cut-short and overwritten objects, libraries, precompiled headers, linker outputs, XEX files and history files were made again correctly. |
-| Paths | Spaces, `&`, parentheses, `é`, wrong upper and lower case, `Ł`, `Š`, `я` and Japanese all built. Paths with letters outside the Western set were compiled in full every time, as designed. |
+| Paths | Spaces, `&`, parentheses, `é`, wrong upper and lower case, `Ł`, `Š`, `я` and Japanese all built. Paths with characters outside Windows-1252 were compiled in full every time. |
 | Failures | Compile, link and event errors kept their full exit codes, didn't stop unrelated projects, and the next build recovered. |
-| Interrupted builds | After Ctrl+C, SIGTERM and SIGKILL, during a compile or an event, no process or held lock remained and the next build was correct. Killed builds leave a small session folder, which is cleared after a day. |
+| Interrupted builds | After Ctrl+C, SIGTERM and SIGKILL, during a compile or an event, no process or held lock remained and the next build was correct. A later build clears marked session folders more than a day old. |
 | Setup and removal | A setup stopped with Ctrl+C, SIGTERM or SIGKILL never left an SDK that looked finished, and the next one worked. `remove` was refused during a build, then deleted the SDK and Wine setup but kept other files. |
 | Two homes | Two builds in one new home and one in another ran at once, including the first Wine setups. Removing one home didn't affect the other. |
 | XeXTool download | Over local HTTPS, the right hash installed an EXE or a ZIP. A wrong hash, missing file, untrusted certificate or wrong contents was refused and kept the old copy. |
@@ -100,11 +109,6 @@ Bugs found and fixed:
   cut short also stopped every build until it was deleted.
 - A header included with a dot after its name, as in one SDK sample, was compiled again every time on Linux.
 
-Not tested yet:
-
-- Containers on a console and comparison of `blast /build` cabinets with Windows.
-- A full SDK build on another Linux distribution or Wine version.
-
 ## Earlier build comparisons
 
 The following results are from the 0.1.0 development series in December 2026. They describe the projects and
@@ -126,9 +130,4 @@ or packaging steps. The comparison also corrected a duplicated output folder in 
 
 The linker records a timestamp, checksum and debug identifier. A build can also embed the source folder,
 SDK folder and debug-file path. Match those paths and any uses of `__DATE__` and `__TIME__` before comparing
-the linker outputs. See the [Fedora comparison procedure](FEDORA.md#compare-with-windows).
-
-## Older project formats
-
-Visual Studio 2008 `.vcproj` files need conversion to `.vcxproj` in Visual Studio 2010. Check the converted
-project for missing dependencies, per-file include paths and C files that the compiler now treats as C++.
+the linker outputs. See [how to compare builds](COMPARING.md) for the commands and the limits of the script.
